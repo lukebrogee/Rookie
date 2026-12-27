@@ -1,0 +1,65 @@
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 17rem;
+    padding: 1rem 0.75rem;
+    background: var(--surface);
+}
+
+.brand {
+    padding: 0 0.75rem 1rem;
+    font-size: 1.35rem;
+    font-weight: 600;
+}
+
+.new-chat {
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: var(--hover);
+    color: var(--text);
+    text-decoration: none;
+}
+
+.new-chat:hover {
+    background: var(--active);
+}
+
+.heading {
+    padding: 1.25rem 0.75rem 0.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+ul {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+li ::deep .session {
+    display: block;
+    overflow: hidden;
+    padding: 0.5rem 0.75rem;
+    border-radius: 999px;
+    color: var(--text);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+li ::deep .session:hover {
+    background: var(--hover);
+}
+
+li ::deep .session.active {
+    background: var(--active);
+}
+
+@media (max-width: 40rem) {
+    .sidebar {
+        width: 9rem;
+    }
+}

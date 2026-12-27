@@ -1,0 +1,32 @@
+@if (Message.Role == ChatRole.User)
+{
+    <div class="user">@Message.Content</div>
+}
+else
+{
+    <div class="reply">
+        @if (Message.Thinking.Length > 0)
+        {
+            <ThinkingSection Text="@Message.Thinking" InProgress="IsThinking" />
+        }
+
+        @if (Message.Status == MessageStatus.Waiting)
+        {
+            <LoadingIndicator />
+        }
+
+        @if (Message.Content.Length > 0)
+        {
+            <div class="markdown">@_html</div>
+        }
+
+        @if (Message.Status == MessageStatus.Stopped)
+        {
+            <div class="note">Stopped</div>
+        }
+        else if (Message.Status == MessageStatus.Failed)
+        {
+            <div class="error" role="alert">@Message.Error</div>
+        }
+    </div>
+}

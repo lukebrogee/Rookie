@@ -1,0 +1,8 @@
+@page "/"
+@page "/chat/{Id:guid}"
+
+<PageTitle>@(_session is null ? "Rookie" : $"{_session.Title} - Rookie")</PageTitle>
+
+<MessageList Session="_session" />
+
+<ChatInput IsGenerating="_isGenerating" OnSend="SendAsync" OnStop="Stop" />

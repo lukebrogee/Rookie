@@ -1,0 +1,18 @@
+<div class="messages" @ref="_container">
+    <div class="column">
+        @if (Session is null)
+        {
+            <div class="greeting">
+                <h1>Hi, I'm Rookie.</h1>
+                <p>How can I help?</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var message in Session.Messages)
+            {
+                <MessageBubble @key="message.Id" Message="message" />
+            }
+        }
+    </div>
+</div>

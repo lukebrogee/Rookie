@@ -1,0 +1,17 @@
+<nav class="sidebar">
+    <div class="brand">Rookie</div>
+
+    <a class="new-chat" href="">+ New chat</a>
+
+    <div class="heading">Sessions</div>
+    <ul>
+        @foreach (var session in _sessions)
+        {
+            <li @key="session.Id">
+                <NavLink class="session" href="@($"chat/{session.Id}")" title="@session.Title">
+                    @session.Title
+                </NavLink>
+            </li>
+        }
+    </ul>
+</nav>

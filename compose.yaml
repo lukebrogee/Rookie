@@ -1,0 +1,14 @@
+services:
+  rookie:
+    build: .
+    image: rookie
+    container_name: rookie
+    # Host networking lets the container reach Ollama on localhost.
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_HTTP_PORTS: "5000"
+      Ollama__BaseUrl: "http://localhost:11434"
+      Ollama__Model: "qwen3.5:4b"
+      Ollama__Think: "true"
+      Ollama__ContextSize: "8192"

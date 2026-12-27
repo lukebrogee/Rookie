@@ -1,0 +1,49 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace Rookie.Web.Components.ChatWindow;
+
+public partial class ChatInput : ComponentBase, IDisposable
+{
+    private ElementReference _textarea;
+    private DotNetObjectReference<ChatInput>? _self;
+
+    [Parameter] public bool IsGenerating { get; set; }
+
+    [Parameter] public EventCallback<string> OnSend { get; set; }
+
+    [Parameter] public EventCallback OnStop { get; set; }
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    /// <summary>Called by chat.js when Enter is pressed, and by the Send button.</summary>
+    [JSInvokable]
+    public async Task SubmitAsync()
+    {
+        // While a reply is running, leave the typed text where it is.
+        if (IsGenerating)
+        {
+            return;
+        }
+
+        var text = await JS.InvokeAsync<string>("rookie.takeInput", _textarea);
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            await OnSend.InvokeAsync(text);
+
+            // A call from JavaScript does not redraw on its own.
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("rookie.initInput", _textarea, _self);
+        }
+    }
+
+    public void Dispose() => _self?.Dispose();
+}

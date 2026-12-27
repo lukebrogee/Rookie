@@ -1,0 +1,14 @@
+<div class="input-area">
+    <div class="input-bar">
+        <textarea @ref="_textarea" rows="1" placeholder="Ask Rookie..." aria-label="Message"></textarea>
+
+        @if (IsGenerating)
+        {
+            <button type="button" @onclick="OnStop">Stop</button>
+        }
+        else
+        {
+            <button type="button" @onclick="SubmitAsync">Send</button>
+        }
+    </div>
+</div>

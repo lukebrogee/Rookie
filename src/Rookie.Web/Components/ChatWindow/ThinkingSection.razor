@@ -1,0 +1,10 @@
+<details class="thinking @(InProgress ? "in-progress" : null)">
+    <summary>@(InProgress ? "Thinking…" : "Thinking")</summary>
+    <div class="text">@Text</div>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    [Parameter] public bool InProgress { get; set; }
+}

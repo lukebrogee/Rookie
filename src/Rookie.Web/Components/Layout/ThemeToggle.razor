@@ -1,0 +1,10 @@
+@inject IJSRuntime JS
+
+<button type="button" class="theme-toggle" title="Switch light and dark mode" aria-label="Switch light and dark mode"
+        @onclick="ToggleAsync">
+    ◐
+</button>
+
+@code {
+    private async Task ToggleAsync() => await JS.InvokeVoidAsync("rookie.toggleTheme");
+}

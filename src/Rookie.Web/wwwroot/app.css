@@ -1,0 +1,37 @@
+/* Colors are written once as light-dark(light, dark). color-scheme picks which one applies. */
+:root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #131314);
+    --surface: light-dark(#f0f4f9, #1e1f20);
+    --input: light-dark(#ffffff, #1e1f20);
+    --hover: light-dark(#e1e6ed, #2a2b2d);
+    --active: light-dark(#d3e3fd, #004a77);
+    --border: light-dark(#d7dbe0, #3c4043);
+    --text: light-dark(#1f1f1f, #e3e3e3);
+    --muted: light-dark(#5f6368, #9aa0a6);
+    --accent: light-dark(#0b57d0, #a8c7fa);
+    --accent-text: light-dark(#ffffff, #062e6f);
+    --error-bg: light-dark(#fce8e6, #4a1f1c);
+    --error-text: light-dark(#a50e0e, #f9dedc);
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Google Sans", "Segoe UI", Ubuntu, system-ui, sans-serif;
+}
