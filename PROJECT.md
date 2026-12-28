@@ -21,6 +21,7 @@ Version 1 is built. It was tested on the Windows laptop, both with `dotnet run` 
 - Main chat window with a floating input bar
 - Replies streamed as they are generated
 - Model thinking shown in a collapsible section
+- Web search when the model needs current information
 - Light and dark mode
 - Sessions held in memory (lost when Rookie restarts)
 
@@ -33,6 +34,7 @@ Deferred work is in [TODO.md](TODO.md). The interface is described in [docs/UI.m
 | Runtime | .NET 10 (LTS) |
 | UI | Blazor Web App, Interactive Server |
 | Model server | Ollama |
+| Web search | Tavily ([docs/web-search.md](docs/web-search.md)) |
 | Deployment | Docker on Ubuntu Linux |
 | Development | Windows 11 laptop |
 
@@ -44,6 +46,7 @@ One user, on the home network only. No login. Do not expose Rookie to the intern
 
 ```
 Browser  <--SignalR-->  Rookie (Blazor Server)  <--HTTP-->  Ollama :11434
+                                |        \----HTTPS-->  Tavily (web search)
                                 |
                         Session store (in memory)
 ```
@@ -112,3 +115,7 @@ No conversion step is needed. The Dockerfile compiles Rookie inside a Linux .NET
 | 2026-12-27 | Fonts stored in the app | No dependency on outside font servers |
 | 2026-12-27 | Stop keeps the partial reply | User preference |
 | 2026-12-27 | A session appears once its first message is sent | No empty sessions |
+| 2026-12-27 | Tavily for web search, behind `IWebSearchClient` | Free tier, built for models; replaceable |
+| 2026-12-27 | The model decides when to search | User preference |
+| 2026-12-27 | US Eastern time and Cincinnati, OH given to the model | Answers about "today" and local questions |
+| 2026-12-27 | Secrets in `src/Rookie.Web/.env` | Kept out of Git and the image |

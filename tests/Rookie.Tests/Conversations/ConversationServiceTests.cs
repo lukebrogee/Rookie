@@ -1,20 +1,32 @@
+using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Rookie.Web.Conversations;
 using Rookie.Web.Ollama;
 using Rookie.Web.Sessions;
+using Rookie.Web.WebSearch;
 
 namespace Rookie.Tests.Conversations;
 
 public class ConversationServiceTests
 {
     private readonly FakeOllamaClient _ollama = new();
+    private readonly FakeWebSearchClient _search = new();
     private readonly InMemorySessionStore _store = new();
     private readonly ConversationService _service;
 
     public ConversationServiceTests()
     {
         var titles = new TitleGenerator(_ollama, NullLogger<TitleGenerator>.Instance);
-        _service = new ConversationService(_store, _ollama, titles, TimeProvider.System, NullLogger<ConversationService>.Instance);
+        _service = new ConversationService(
+            _store,
+            _ollama,
+            titles,
+            _search,
+            Options.Create(new AssistantOptions()),
+            Options.Create(new WebSearchOptions { MaxSearchesPerReply = 2 }),
+            TimeProvider.System,
+            NullLogger<ConversationService>.Instance);
     }
 
     private async Task<ChatSession> SendAndWaitAsync(Guid? id, string text)
@@ -49,7 +61,8 @@ public class ConversationServiceTests
         Assert.Equal("Pondering", session.Messages[1].Thinking);
         Assert.Equal(
             [new OllamaMessage("user", "One"), new OllamaMessage("assistant", "Answer"), new OllamaMessage("user", "Two")],
-            _ollama.Histories[1]);
+            _ollama.Histories[1].Skip(1));
+        Assert.Equal("system", _ollama.Histories[1][0].Role);
     }
 
     [Fact]
@@ -113,6 +126,84 @@ public class ConversationServiceTests
         Assert.Equal(MessageStatus.Failed, session.Messages[1].Status);
         Assert.Equal("Could not reach Ollama.", session.Messages[1].Error);
         Assert.False(_service.IsGenerating(session.Id));
+    }
+
+    private static OllamaChunk SearchRequest(string query) =>
+        new("", "", [new OllamaToolCall(new OllamaFunctionCall("web_search", JsonSerializer.SerializeToElement(new { query })))]);
+
+    /// <summary>The model asks to search this many times, then answers.</summary>
+    private void SearchThenAnswer(int searches)
+    {
+        _search.IsConfigured = true;
+        var round = 0;
+        _ollama.Reply = _ => round++ < searches
+            ? FakeOllamaClient.Chunks(SearchRequest("Bengals score"))
+            : FakeOllamaClient.Chunks(new OllamaChunk("", "They won 24-17."));
+    }
+
+    [Fact]
+    public async Task ToolCall_SearchesAndGivesResultsBackToModel()
+    {
+        SearchThenAnswer(1);
+
+        var reply = (await SendAndWaitAsync(null, "Bengals score?")).Messages[1];
+
+        Assert.Equal(["Bengals score"], _search.Queries);
+        Assert.Equal("They won 24-17.", reply.Content);
+        Assert.Equal(["Bengals score"], reply.Searches);
+        Assert.Equal([new SearchSource("Box score", "https://example.com/score")], reply.Sources);
+        Assert.False(reply.IsSearching);
+        var toolResult = _ollama.Histories[1][^1];
+        Assert.Equal("tool", toolResult.Role);
+        Assert.Contains("Bengals 24", toolResult.Content);
+        Assert.NotNull(_ollama.Histories[1][^2].ToolCalls);
+    }
+
+    [Fact]
+    public async Task Searching_StopsAtTheLimit()
+    {
+        SearchThenAnswer(5);
+
+        var reply = (await SendAndWaitAsync(null, "Bengals score?")).Messages[1];
+
+        Assert.Equal(2, _search.Queries.Count);
+        Assert.Null(_ollama.Tools[^1]);
+        Assert.Equal(MessageStatus.Failed, reply.Status);
+    }
+
+    [Fact]
+    public async Task SearchFailure_IsShownAndTheModelIsTold()
+    {
+        SearchThenAnswer(1);
+        _search.Results = _ => throw new WebSearchException("Tavily rejected the API key.");
+
+        var reply = (await SendAndWaitAsync(null, "Bengals score?")).Messages[1];
+
+        Assert.Equal("Tavily rejected the API key.", reply.SearchError);
+        Assert.Contains("search failed", _ollama.Histories[1][^1].Content);
+        Assert.Equal(MessageStatus.Complete, reply.Status);
+    }
+
+    [Fact]
+    public async Task NoApiKey_OffersNoTool()
+    {
+        await SendAndWaitAsync(null, "Hi");
+
+        Assert.Null(_ollama.Tools[0]);
+        Assert.Contains("cannot access the internet", _ollama.Histories[0][0].Content);
+    }
+
+    [Fact]
+    public void SystemPrompt_UsesEasternDate()
+    {
+        // 03:00 UTC on the 28th is still the evening of the 27th in Cincinnati.
+        var prompt = SystemPrompt.Build(
+            new AssistantOptions { HomeCity = "Cincinnati, OH" },
+            new DateTimeOffset(2026, 12, 28, 3, 0, 0, TimeSpan.Zero),
+            canSearch: true);
+
+        Assert.Contains("Sunday, December 27, 2026", prompt);
+        Assert.Contains("Cincinnati, OH", prompt);
     }
 
     [Fact]

@@ -1,5 +1,7 @@
 **/bin/
 **/obj/
+# Keeps API keys out of the image.
+**/.env
 .git/
 .github/
 tests/

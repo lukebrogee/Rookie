@@ -15,6 +15,9 @@ public partial class MessageBubble : ComponentBase
 
     private bool IsThinking => Message.Status == MessageStatus.Streaming && Message.Content.Length == 0;
 
+    private bool IsReadingResults =>
+        Message.Status == MessageStatus.Streaming && Message.Searches.Count > 0 && Message.Content.Length == 0;
+
     protected override void OnParametersSet()
     {
         // Converting Markdown is the costly part, so only do it when the text changes.

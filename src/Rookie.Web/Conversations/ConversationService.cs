@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Text;
+using Microsoft.Extensions.Options;
 using Rookie.Web.Ollama;
 using Rookie.Web.Sessions;
+using Rookie.Web.WebSearch;
 
 namespace Rookie.Web.Conversations;
 
@@ -13,6 +15,9 @@ public sealed class ConversationService(
     ISessionStore store,
     IOllamaClient ollama,
     TitleGenerator titles,
+    IWebSearchClient search,
+    IOptions<AssistantOptions> assistant,
+    IOptions<WebSearchOptions> searchOptions,
     TimeProvider time,
     ILogger<ConversationService> logger)
 {
@@ -86,11 +91,14 @@ public sealed class ConversationService(
     private async Task GenerateAsync(ChatSession session, bool isNew, CancellationToken cancellationToken)
     {
         var reply = session.Messages[^1];
-        var thinking = new StringBuilder();
-        var content = new StringBuilder();
 
-        ChatSession WithReply(ChatMessage message) =>
-            session with { Messages = session.Messages.SetItem(session.Messages.Count - 1, message) };
+        // Keeps the reply being written and shows it on screen.
+        async Task UpdateAsync(ChatMessage message)
+        {
+            reply = message;
+            session = session with { Messages = session.Messages.SetItem(session.Messages.Count - 1, reply) };
+            await SaveAsync(session);
+        }
 
         try
         {
@@ -103,21 +111,11 @@ public sealed class ConversationService(
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            await foreach (var chunk in ollama.StreamChatAsync(History(session), cancellationToken))
-            {
-                thinking.Append(chunk.Thinking);
-                content.Append(chunk.Content);
-                reply = reply with
-                {
-                    Thinking = thinking.ToString(),
-                    Content = content.ToString(),
-                    Status = MessageStatus.Streaming,
-                };
-                session = WithReply(reply);
-                await SaveAsync(session);
-            }
+            await ReplyAsync(session, () => reply, UpdateAsync, cancellationToken);
 
-            reply = reply with { Status = MessageStatus.Complete };
+            reply = reply.Content.Length == 0 && reply.Searches.Count > 0
+                ? reply with { Status = MessageStatus.Failed, Error = "The model searched but gave no answer. Try asking again." }
+                : reply with { Status = MessageStatus.Complete };
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
@@ -141,16 +139,149 @@ public sealed class ConversationService(
                 cancellation.Dispose();
             }
 
-            await SaveAsync(WithReply(reply));
+            await UpdateAsync(reply with { IsSearching = false });
         }
     }
 
-    /// <summary>Everything said so far. Thinking is not sent back, and empty replies are left out.</summary>
-    private static List<OllamaMessage> History(ChatSession session) =>
+    /// <summary>
+    /// Streams the model's answer. When it asks for a search, runs it, hands back the results
+    /// and asks the model again.
+    /// </summary>
+    private async Task ReplyAsync(
+        ChatSession session,
+        Func<ChatMessage> reply,
+        Func<ChatMessage, Task> updateAsync,
+        CancellationToken cancellationToken)
+    {
+        var canSearch = search.IsConfigured;
+        var maxSearches = searchOptions.Value.MaxSearchesPerReply;
+        var messages = new List<OllamaMessage>
+        {
+            new("system", SystemPrompt.Build(assistant.Value, time.GetUtcNow(), canSearch)),
+        };
+        messages.AddRange(History(session));
+
+        var thinking = new StringBuilder();
+        var content = new StringBuilder();
+        var searches = 0;
+
+        // One round per search, plus one for the answer.
+        for (var round = 0; round <= maxSearches; round++)
+        {
+            IReadOnlyList<OllamaTool>? tools = canSearch && searches < maxSearches ? [WebSearchTool.Definition] : null;
+            var roundThinking = new StringBuilder();
+            var roundContent = new StringBuilder();
+            var calls = new List<OllamaToolCall>();
+
+            await foreach (var chunk in ollama.StreamChatAsync(messages.ToList(), tools, cancellationToken))
+            {
+                calls.AddRange(chunk.ToolCalls ?? []);
+                if (chunk.Thinking.Length == 0 && chunk.Content.Length == 0)
+                {
+                    continue;
+                }
+
+                // Keep what was written before a search apart from what comes after it.
+                if (roundThinking.Length == 0 && chunk.Thinking.Length > 0 && thinking.Length > 0)
+                {
+                    thinking.Append("\n\n");
+                }
+
+                if (roundContent.Length == 0 && chunk.Content.Length > 0 && content.Length > 0)
+                {
+                    content.Append("\n\n");
+                }
+
+                roundThinking.Append(chunk.Thinking);
+                roundContent.Append(chunk.Content);
+                thinking.Append(chunk.Thinking);
+                content.Append(chunk.Content);
+
+                await updateAsync(reply() with
+                {
+                    Thinking = thinking.ToString(),
+                    Content = content.ToString(),
+                    Status = MessageStatus.Streaming,
+                });
+            }
+
+            if (calls.Count == 0 || !canSearch)
+            {
+                return;
+            }
+
+            messages.Add(new OllamaMessage("assistant", roundContent.ToString())
+            {
+                Thinking = roundThinking.Length > 0 ? roundThinking.ToString() : null,
+                ToolCalls = calls,
+            });
+
+            foreach (var call in calls)
+            {
+                string result;
+                var query = WebSearchTool.ReadQuery(call);
+
+                if (call.Function.Name != WebSearchTool.Name || query is null)
+                {
+                    result = "Unknown tool or missing query.";
+                }
+                else if (searches >= maxSearches)
+                {
+                    result = "Search limit reached. Answer with what you have.";
+                }
+                else
+                {
+                    searches++;
+                    result = await SearchAsync(query, reply, updateAsync, cancellationToken);
+                }
+
+                messages.Add(new OllamaMessage("tool", result) { ToolName = call.Function.Name });
+            }
+        }
+    }
+
+    /// <summary>Runs one search and records it on the reply. Returns the text to give the model.</summary>
+    private async Task<string> SearchAsync(
+        string query,
+        Func<ChatMessage> reply,
+        Func<ChatMessage, Task> updateAsync,
+        CancellationToken cancellationToken)
+    {
+        await updateAsync(reply() with
+        {
+            Searches = reply().Searches.Add(query),
+            IsSearching = true,
+            Status = MessageStatus.Streaming,
+        });
+
+        try
+        {
+            var results = await search.SearchAsync(query, cancellationToken);
+            var sources = reply().Sources;
+            foreach (var found in results)
+            {
+                if (!sources.Any(s => s.Url == found.Url))
+                {
+                    sources = sources.Add(new SearchSource(found.Title, found.Url));
+                }
+            }
+
+            await updateAsync(reply() with { Sources = sources, IsSearching = false });
+            return WebSearchTool.FormatResults(results);
+        }
+        catch (WebSearchException ex)
+        {
+            logger.LogWarning(ex, "Web search failed");
+            await updateAsync(reply() with { SearchError = ex.Message, IsSearching = false });
+            return $"The search failed: {ex.Message} Tell the user you could not check, and do not guess current facts.";
+        }
+    }
+
+    /// <summary>Everything said so far. Thinking and search results are not sent back, and empty replies are left out.</summary>
+    private static IEnumerable<OllamaMessage> History(ChatSession session) =>
         session.Messages
             .Where(m => m.Content.Length > 0)
-            .Select(m => new OllamaMessage(m.Role == ChatRole.User ? "user" : "assistant", m.Content))
-            .ToList();
+            .Select(m => new OllamaMessage(m.Role == ChatRole.User ? "user" : "assistant", m.Content));
 
     private async Task SaveAsync(ChatSession session)
     {

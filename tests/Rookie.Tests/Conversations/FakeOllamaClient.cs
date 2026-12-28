@@ -11,6 +11,8 @@ internal sealed class FakeOllamaClient : IOllamaClient
 
     public Func<CancellationToken, Task<string>> Title { get; set; } = _ => Task.FromResult("A Short Test Title");
 
+    public List<IReadOnlyList<OllamaTool>?> Tools { get; } = [];
+
     public Func<CancellationToken, IAsyncEnumerable<OllamaChunk>> Reply { get; set; } = _ => Chunks(new OllamaChunk("", "Hello"));
 
     public Task<string> CompleteAsync(IReadOnlyList<OllamaMessage> messages, CancellationToken cancellationToken)
@@ -19,8 +21,12 @@ internal sealed class FakeOllamaClient : IOllamaClient
         return Title(cancellationToken);
     }
 
-    public IAsyncEnumerable<OllamaChunk> StreamChatAsync(IReadOnlyList<OllamaMessage> messages, CancellationToken cancellationToken)
+    public IAsyncEnumerable<OllamaChunk> StreamChatAsync(
+        IReadOnlyList<OllamaMessage> messages,
+        IReadOnlyList<OllamaTool>? tools,
+        CancellationToken cancellationToken)
     {
+        Tools.Add(tools);
         Calls.Add("reply");
         Histories.Add(messages);
         return Reply(cancellationToken);

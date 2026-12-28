@@ -15,6 +15,8 @@
 
 ## Later
 
+- [x] Web search (Tavily)
+- [ ] Sports data tool for truly live scores
 - [ ] Local database for sessions and context
 - [ ] `+` button for file uploads
 - [ ] Three-dot menu on each session: pin, rename, delete

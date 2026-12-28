@@ -1,0 +1,28 @@
+.sources {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+summary {
+    cursor: pointer;
+    user-select: none;
+}
+
+.queries {
+    margin-top: 0.5rem;
+}
+
+ol {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+}
+
+a {
+    color: var(--accent);
+}
+
+.host {
+    margin-left: 0.4rem;
+    font-size: 0.8rem;
+}

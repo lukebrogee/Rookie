@@ -24,7 +24,7 @@ public class OllamaClientTests
     private static async Task<List<OllamaChunk>> ReadAsync(OllamaClient client)
     {
         var chunks = new List<OllamaChunk>();
-        await foreach (var chunk in client.StreamChatAsync([new("user", "Hi")], CancellationToken.None))
+        await foreach (var chunk in client.StreamChatAsync([new("user", "Hi")], null, CancellationToken.None))
         {
             chunks.Add(chunk);
         }
@@ -60,6 +60,22 @@ public class OllamaClientTests
         Assert.Contains("\"think\":false", handler.Request);
         Assert.Contains("\"stream\":false", handler.Request);
         Assert.Contains("\"num_ctx\":4096", handler.Request);
+    }
+
+    [Fact]
+    public async Task Stream_ReadsToolCalls_AndOmitsUnusedFields()
+    {
+        var handler = new StubHandler(HttpStatusCode.OK, """
+            {"message":{"content":"","tool_calls":[{"function":{"name":"web_search","arguments":{"query":"rook"}}}]},"done":false}
+            {"message":{"content":""},"done":true}
+            """);
+
+        var chunk = Assert.Single(await ReadAsync(Client(handler)));
+
+        var call = Assert.Single(chunk.ToolCalls!);
+        Assert.Equal("web_search", call.Function.Name);
+        Assert.Equal("rook", call.Function.Arguments.GetProperty("query").GetString());
+        Assert.DoesNotContain("tool", handler.Request);
     }
 
     [Theory]

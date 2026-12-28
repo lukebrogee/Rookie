@@ -6,9 +6,15 @@ services:
     # Host networking lets the container reach Ollama on localhost.
     network_mode: host
     restart: unless-stopped
+    # Holds WebSearch__ApiKey. Without the file, web search is off.
+    env_file:
+      - path: src/Rookie.Web/.env
+        required: false
     environment:
       ASPNETCORE_HTTP_PORTS: "5000"
       Ollama__BaseUrl: "http://localhost:11434"
       Ollama__Model: "qwen3.5:4b"
       Ollama__Think: "true"
       Ollama__ContextSize: "8192"
+      Assistant__TimeZone: "America/New_York"
+      Assistant__HomeCity: "Cincinnati, OH"

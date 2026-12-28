@@ -2,5 +2,9 @@
     <span class="dot"></span>
     <span class="dot"></span>
     <span class="dot"></span>
-    <span class="label">Waiting for the model…</span>
+    <span class="label">@Label</span>
 </div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Waiting for the model…";
+}

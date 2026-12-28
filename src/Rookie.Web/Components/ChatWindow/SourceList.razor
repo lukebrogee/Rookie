@@ -1,0 +1,19 @@
+<details class="sources">
+    <summary>Searched the web@(Sources.Count > 0 ? $" · {Sources.Count} sources" : "")</summary>
+    <div class="queries">Searched for: @string.Join("; ", Searches)</div>
+    <ol>
+        @foreach (var source in Sources)
+        {
+            <li @key="source.Url">
+                <a href="@source.Url" target="_blank" rel="noopener noreferrer">@source.Title</a>
+                <span class="host">@(new Uri(source.Url).Host)</span>
+            </li>
+        }
+    </ol>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Searches { get; set; } = [];
+
+    [Parameter, EditorRequired] public IReadOnlyList<SearchSource> Sources { get; set; } = [];
+}

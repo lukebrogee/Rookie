@@ -14,10 +14,28 @@ else
         {
             <LoadingIndicator />
         }
+        else if (Message.IsSearching)
+        {
+            <LoadingIndicator Label="@($"Searching the web for “{Message.Searches[^1]}”…")" />
+        }
+        else if (IsReadingResults)
+        {
+            <LoadingIndicator Label="Reading the results…" />
+        }
 
         @if (Message.Content.Length > 0)
         {
             <div class="markdown">@_html</div>
+        }
+
+        @if (Message.SearchError is not null)
+        {
+            <div class="note">Web search failed: @Message.SearchError</div>
+        }
+
+        @if (Message.Searches.Count > 0 && !Message.IsSearching)
+        {
+            <SourceList Searches="Message.Searches" Sources="Message.Sources" />
         }
 
         @if (Message.Status == MessageStatus.Stopped)

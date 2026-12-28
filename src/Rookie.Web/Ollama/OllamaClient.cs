@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 
 namespace Rookie.Web.Ollama;
@@ -8,15 +9,19 @@ namespace Rookie.Web.Ollama;
 /// <summary>Calls Ollama's POST /api/chat.</summary>
 public sealed class OllamaClient(HttpClient http, IOptions<OllamaOptions> options) : IOllamaClient
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
 
     private readonly OllamaOptions _options = options.Value;
 
     public async IAsyncEnumerable<OllamaChunk> StreamChatAsync(
         IReadOnlyList<OllamaMessage> messages,
+        IReadOnlyList<OllamaTool>? tools,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var response = await PostAsync(messages, stream: true, _options.Think, cancellationToken);
+        using var response = await PostAsync(messages, tools, stream: true, _options.Think, cancellationToken);
         await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var reader = new StreamReader(body);
 
@@ -35,9 +40,11 @@ public sealed class OllamaClient(HttpClient http, IOptions<OllamaOptions> option
             var thinking = part.Message?.Thinking ?? "";
             var content = part.Message?.Content ?? "";
 
-            if (thinking.Length > 0 || content.Length > 0)
+            var toolCalls = part.Message?.ToolCalls;
+
+            if (thinking.Length > 0 || content.Length > 0 || toolCalls is { Count: > 0 })
             {
-                yield return new OllamaChunk(thinking, content);
+                yield return new OllamaChunk(thinking, content, toolCalls);
             }
 
             if (part.Done)
@@ -49,13 +56,14 @@ public sealed class OllamaClient(HttpClient http, IOptions<OllamaOptions> option
 
     public async Task<string> CompleteAsync(IReadOnlyList<OllamaMessage> messages, CancellationToken cancellationToken)
     {
-        using var response = await PostAsync(messages, stream: false, think: false, cancellationToken);
+        using var response = await PostAsync(messages, tools: null, stream: false, think: false, cancellationToken);
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         return Parse(text).Message?.Content ?? "";
     }
 
     private async Task<HttpResponseMessage> PostAsync(
         IReadOnlyList<OllamaMessage> messages,
+        IReadOnlyList<OllamaTool>? tools,
         bool stream,
         bool think,
         CancellationToken cancellationToken)
@@ -64,7 +72,7 @@ public sealed class OllamaClient(HttpClient http, IOptions<OllamaOptions> option
         var request = new HttpRequestMessage(HttpMethod.Post, "api/chat")
         {
             Content = JsonContent.Create(
-                new OllamaChatRequest(_options.Model, messages, stream, think, new OllamaRequestOptions(_options.ContextSize)),
+                new OllamaChatRequest(_options.Model, messages, stream, think, new OllamaRequestOptions(_options.ContextSize), tools),
                 options: Json),
         };
 
