@@ -1,15 +1,28 @@
 <nav class="sidebar">
-    <div class="brand">Rookie</div>
+    <div class="brand">
+        <Logo ShowName="true" />
+    </div>
 
-    <a class="new-chat" href="">+ New chat</a>
+    <a class="new-chat" href="">
+        <span class="circle">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+        </span>
+        New chat
+    </a>
 
-    <div class="heading">Sessions</div>
+    @if (_sessions.Count > 0)
+    {
+        <div class="heading">Recent</div>
+    }
     <ul>
         @foreach (var session in _sessions)
         {
             <li @key="session.Id">
                 <NavLink class="session" href="@($"chat/{session.Id}")" title="@session.Title">
-                    @session.Title
+                    <span class="title">@session.Title</span>
+                    <span class="date">@session.Date</span>
                 </NavLink>
             </li>
         }

@@ -8,6 +8,7 @@ Rookie is a self-hosted AI chat web app (.NET 10, Blazor) that talks to Ollama. 
 
 - [PROJECT.md](../PROJECT.md): what Rookie is, tech stack, architecture, decisions
 - [docs/UI.md](../docs/UI.md): layout and behavior
+- [docs/branding.md](../docs/branding.md): colors, fonts, shapes
 - [docs/architecture.md](../docs/architecture.md): folders, send flow, debugging
 - [TODO.md](../TODO.md): deferred and upcoming work
 
@@ -40,7 +41,7 @@ A report is not approval. Until explicit approval is received, agents must remai
 ## Keeping Context Current
 
 - Record new decisions in `PROJECT.md`.
-- Record UI changes in `docs/UI.md`.
+- Record UI changes in `docs/UI.md`, and color or font changes in `docs/branding.md`.
 - Record structural changes in `docs/architecture.md`.
 - Add deferred ideas to `TODO.md` and check off finished ones.
 - Create a new `.md` file under `docs/` when a topic outgrows these, and link it here.

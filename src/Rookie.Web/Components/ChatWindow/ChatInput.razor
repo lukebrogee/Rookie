@@ -4,11 +4,19 @@
 
         @if (IsGenerating)
         {
-            <button type="button" @onclick="OnStop">Stop</button>
+            <button type="button" class="stop" title="Stop" aria-label="Stop" @onclick="OnStop">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="7" y="7" width="10" height="10" rx="2" />
+                </svg>
+            </button>
         }
         else
         {
-            <button type="button" @onclick="SubmitAsync">Send</button>
+            <button type="button" class="send" title="Send" aria-label="Send" @onclick="SubmitAsync">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                </svg>
+            </button>
         }
     </div>
 </div>

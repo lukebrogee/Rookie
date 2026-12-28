@@ -18,7 +18,7 @@
 - [ ] Local database for sessions and context
 - [ ] `+` button for file uploads
 - [ ] Three-dot menu on each session: pin, rename, delete
-- [ ] Rookie logo
+- [x] Rookie logo
 - [ ] Choose the server's model
 - [ ] Revisit how Rookie connects to Ollama (currently `localhost`)
 - [ ] Decide how code gets from the Windows laptop to the Ubuntu server

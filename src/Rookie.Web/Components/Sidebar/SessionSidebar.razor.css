@@ -2,33 +2,61 @@
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    width: 17rem;
-    padding: 1rem 0.75rem;
+    width: 18rem;
+    padding: 1.25rem 0.75rem;
     background: var(--surface);
 }
 
 .brand {
-    padding: 0 0.75rem 1rem;
-    font-size: 1.35rem;
-    font-weight: 600;
+    height: 3.75rem;
+    padding: 0 0.75rem 1.5rem;
 }
 
 .new-chat {
-    padding: 0.6rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.4rem 0.75rem;
     border-radius: 999px;
-    background: var(--hover);
     color: var(--text);
+    font-family: var(--font-display);
+    font-weight: 600;
     text-decoration: none;
 }
 
 .new-chat:hover {
-    background: var(--active);
+    background: var(--hover);
+}
+
+.circle {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--accent);
+    box-shadow: 0 2px 8px var(--shadow);
+}
+
+.circle svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .heading {
-    padding: 1.25rem 0.75rem 0.5rem;
+    padding: 2rem 0.75rem 0.5rem;
     color: var(--muted);
-    font-size: 0.85rem;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
 }
 
 ul {
@@ -41,13 +69,11 @@ ul {
 
 li ::deep .session {
     display: block;
-    overflow: hidden;
-    padding: 0.5rem 0.75rem;
-    border-radius: 999px;
+    margin-bottom: 0.15rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.9rem;
     color: var(--text);
     text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 li ::deep .session:hover {
@@ -58,8 +84,33 @@ li ::deep .session.active {
     background: var(--active);
 }
 
+li ::deep .title,
+li ::deep .date {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+li ::deep .title {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+
+li ::deep .date {
+    margin-top: 0.1rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+/* Slate is too faint on the highlighted row. */
+li ::deep .session.active .date {
+    color: var(--text);
+}
+
 @media (max-width: 40rem) {
     .sidebar {
-        width: 9rem;
+        width: 11rem;
     }
 }

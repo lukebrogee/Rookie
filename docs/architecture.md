@@ -25,6 +25,7 @@ All paths are under `src/Rookie.Web/`.
 | `Layout/ReconnectModal` | Shown when the browser loses the server (from the .NET template) |
 | `Pages/ChatPage` | Both `/` (new chat) and `/chat/{id}`. Loads the session, sends, stops, redraws |
 | `Pages/Error`, `Pages/NotFound` | Template error pages |
+| `Layout/Logo` | The logo, following the theme |
 | `Sidebar/SessionSidebar` | "New chat" and the session list |
 | `ChatWindow/MessageList` | The scrolling conversation, or the greeting |
 | `ChatWindow/MessageBubble` | One message: text, thinking, loading, error |
@@ -66,8 +67,10 @@ A component's markup is in `.razor`, its C# in `.razor.cs` and its styles in `.r
 | File | Job |
 |---|---|
 | `Formatting/MarkdownRenderer` | Markdown to safe HTML |
-| `wwwroot/chat.js` | Enter key, box resizing, scrolling, theme |
-| `wwwroot/app.css` | Colors for both themes |
+| `wwwroot/chat.js` | Enter key, box resizing, scrolling, theme, date format |
+| `wwwroot/app.css` | Fonts and colors for both themes ([branding.md](branding.md)) |
+| `wwwroot/logo/` | Logo, app icon and favicon files |
+| `wwwroot/fonts/` | Poppins and Inter, with their licenses |
 | `Program.cs` | Startup and wiring |
 
 ## Sending a Message

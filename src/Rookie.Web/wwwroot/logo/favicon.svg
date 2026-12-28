@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 9 216 216" role="img" aria-label="Rookie">
+  <rect x="12" y="9" width="216" height="216" rx="44" fill="#2F2531"/>
+  <path fill="#F5E8D0" d="M36 24H180a30 30 0 0 1 30 30V93a3 3 0 0 1-3 3H164V124a4 4 0 0 1-4 4H154a4 4 0 0 1-4-4V96H90V124a4 4 0 0 1-4 4H80a4 4 0 0 1-4-4V96H33a3 3 0 0 1-3-3V30a6 6 0 0 1 6-6Z"/>
+  <path fill="#6E6B94" d="M34 112H56a4 4 0 0 1 4 4V144H106V116a4 4 0 0 1 4-4H130a4 4 0 0 1 4 4V144H180V116a4 4 0 0 1 4-4H206a4 4 0 0 1 4 4V204a6 6 0 0 1-6 6H60a30 30 0 0 1-30-30V116a4 4 0 0 1 4-4Z"/>
+</svg>

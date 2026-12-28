@@ -1,6 +1,6 @@
 # Rookie
 
-Rookie is a self-hosted AI chat web app for a home server. It gives a browser-based, Gemini-style chat interface to a local Ollama model. A logo will come later.
+Rookie is a self-hosted AI chat web app for a home server. It gives a browser-based, Gemini-style chat interface to a local Ollama model. The logo is described in [docs/branding.md](docs/branding.md).
 
 ## Status
 
@@ -108,5 +108,7 @@ No conversion step is needed. The Dockerfile compiles Rookie inside a Linux .NET
 | 2026-12-27 | Port 5000 | User preference |
 | 2026-12-27 | Own Ollama client; Markdig is the only added app library | Small surface, easy to debug |
 | 2026-12-27 | Own CSS, no component library | Gemini-like look |
+| 2026-12-27 | Royal purple palette, Poppins and Inter ([docs/branding.md](docs/branding.md)) | Softer look; the rook theme |
+| 2026-12-27 | Fonts stored in the app | No dependency on outside font servers |
 | 2026-12-27 | Stop keeps the partial reply | User preference |
 | 2026-12-27 | A session appears once its first message is sent | No empty sessions |

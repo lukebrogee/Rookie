@@ -23,6 +23,11 @@ window.rookie = (() => {
             localStorage.setItem(themeKey, next);
         },
 
+        // For example "Dec 22", in the browser's own time zone and language.
+        shortDate(iso) {
+            return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        },
+
         // Enter sends; Shift+Enter adds a line.
         initInput(textarea, component) {
             textarea.addEventListener("input", () => resize(textarea));

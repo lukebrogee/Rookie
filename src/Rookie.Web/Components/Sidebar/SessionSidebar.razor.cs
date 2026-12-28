@@ -1,13 +1,17 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Rookie.Web.Conversations;
 
 namespace Rookie.Web.Components.Sidebar;
 
 public partial class SessionSidebar : ComponentBase, IDisposable
 {
-    private List<(Guid Id, string Title)> _sessions = [];
+    private readonly Dictionary<Guid, string> _dates = [];
+    private List<Item> _sessions = [];
 
     [Inject] private ConversationService Conversations { get; set; } = default!;
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -19,16 +23,35 @@ public partial class SessionSidebar : ComponentBase, IDisposable
 
     private void OnChanged(Guid sessionId) => _ = InvokeAsync(async () =>
     {
-        // Replies change sessions many times a second; only redraw when the list itself changes.
-        if (await LoadAsync())
+        try
         {
-            StateHasChanged();
+            // Replies change sessions many times a second; only redraw when the list itself changes.
+            if (await LoadAsync())
+            {
+                StateHasChanged();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser went away while a date was being formatted.
         }
     });
 
     private async Task<bool> LoadAsync()
     {
-        var latest = (await Conversations.ListSessionsAsync()).Select(s => (s.Id, s.Title)).ToList();
+        var latest = new List<Item>();
+        foreach (var session in await Conversations.ListSessionsAsync())
+        {
+            // The browser formats the date, because only it knows the user's time zone.
+            if (!_dates.TryGetValue(session.Id, out var date))
+            {
+                date = await JS.InvokeAsync<string>("rookie.shortDate", session.CreatedAt.ToString("O"));
+                _dates[session.Id] = date;
+            }
+
+            latest.Add(new Item(session.Id, session.Title, date));
+        }
+
         if (latest.SequenceEqual(_sessions))
         {
             return false;
@@ -37,4 +60,6 @@ public partial class SessionSidebar : ComponentBase, IDisposable
         _sessions = latest;
         return true;
     }
+
+    private sealed record Item(Guid Id, string Title, string Date);
 }

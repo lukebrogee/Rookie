@@ -5,8 +5,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    @* No icon until Rookie has a logo; this stops the browser requesting a missing one. *@
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/png" sizes="32x32" href="@Assets["logo/favicon-32.png"]" />
+    <link rel="icon" type="image/svg+xml" href="@Assets["logo/favicon.svg"]" />
+    <link rel="apple-touch-icon" href="@Assets["logo/apple-touch-icon.png"]" />
     <ResourcePreloader />
     @* Loaded first so a saved theme applies before the page is drawn. *@
     <script src="@Assets["chat.js"]"></script>

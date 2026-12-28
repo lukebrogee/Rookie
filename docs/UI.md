@@ -1,17 +1,17 @@
 # Rookie UI
 
-The layout follows Google Gemini's chat interface.
+The layout follows Google Gemini's chat interface, with a soft, clean finish. Colors, fonts and shapes are in [branding.md](branding.md).
 
 ```
 +----------------+-------------------------------------------+
 | Rookie         |                              [light/dark] |
 | [+ New chat]   |                                           |
 |                |                       [ user message ]    |
-| Sessions       |   > Thinking                              |
+| RECENT         |   > Thinking                              |
 |  Session one   |   Rookie's reply...                       |
 |  Session two   |                                           |
 |  Session three |      +-------------------------------+    |
-|                |      | Ask Rookie...            [Send]|   |
+|                |      | Ask Rookie...             (^) |    |
 |                |      +-------------------------------+    |
 +----------------+-------------------------------------------+
 ```
@@ -19,11 +19,14 @@ The layout follows Google Gemini's chat interface.
 ## Sidebar
 
 - Left side, full height.
-- "New chat" button at the top.
-- List of all sessions, newest first. Clicking one opens it.
+- The logo (mark and "rookie") at the top.
+- "New chat" button with a pencil icon.
+- "Recent" heading over all sessions, newest first. Clicking one opens it.
+- Each session shows its title and the date it started, in the browser's time zone.
 
 ## Chat Window
 
+- A new chat shows the logo mark above the greeting.
 - Takes the rest of the page.
 - Messages scroll; the input bar stays in place.
 - The view follows a streaming reply unless the user scrolls up.
@@ -54,7 +57,7 @@ The layout follows Google Gemini's chat interface.
 - Grows with multi-line input.
 - Text typed while a reply is generating stays in the box.
 - Enter sends; Shift+Enter adds a new line.
-- The Send button becomes a Stop button from sending until the reply finishes.
+- The Send button (round, arrow icon) becomes a Stop button (square icon) from sending until the reply finishes. Send is faded when the box is empty.
 
 ## Theme
 

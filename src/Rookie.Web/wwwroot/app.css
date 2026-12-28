@@ -1,18 +1,123 @@
+/* Fonts are stored in wwwroot/fonts. Colors and fonts are described in docs/branding.md. */
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Inter";
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("fonts/inter-latin-ext-wght-italic.woff2") format("woff2");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/poppins-latin-ext-500-normal.woff2") format("woff2");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/poppins-latin-ext-600-normal.woff2") format("woff2");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/poppins-latin-ext-700-normal.woff2") format("woff2");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("fonts/inter-latin-wght-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212;
+}
+@font-face {
+    font-family: "Inter";
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("fonts/inter-latin-wght-italic.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/poppins-latin-500-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/poppins-latin-600-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212;
+}
+@font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/poppins-latin-700-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212;
+}
+
 /* Colors are written once as light-dark(light, dark). color-scheme picks which one applies. */
 :root {
     color-scheme: light dark;
-    --bg: light-dark(#ffffff, #131314);
-    --surface: light-dark(#f0f4f9, #1e1f20);
-    --input: light-dark(#ffffff, #1e1f20);
-    --hover: light-dark(#e1e6ed, #2a2b2d);
-    --active: light-dark(#d3e3fd, #004a77);
-    --border: light-dark(#d7dbe0, #3c4043);
-    --text: light-dark(#1f1f1f, #e3e3e3);
-    --muted: light-dark(#5f6368, #9aa0a6);
-    --accent: light-dark(#0b57d0, #a8c7fa);
-    --accent-text: light-dark(#ffffff, #062e6f);
+
+    /* Palette */
+    --royal: #6a0dad;
+    --royal-light: #b57be8;
+    --plum: #2f2531;
+    --plum-deep: #1e1820;
+    --slate: #6e6b94;
+    --slate-light: #a9a6c9;
+    --cream: #f5e8d0;
+    --lavender: #f8f6fc;
+    --white: #ffffff;
+
+    /* Where each color is used */
+    --bg: light-dark(var(--white), var(--plum-deep));
+    --surface: light-dark(var(--lavender), var(--plum));
+    --input: light-dark(var(--white), var(--plum));
+    --bubble: light-dark(var(--cream), var(--plum));
+    --code: light-dark(var(--lavender), var(--plum));
+    --hover: light-dark(#efeaf8, #3d3140);
+    --active: light-dark(#eadcf5, #4a2f5c);
+    --border: light-dark(#e6e0f0, #453848);
+    --text: light-dark(var(--plum), var(--cream));
+    --muted: light-dark(var(--slate), var(--slate-light));
+    --accent: light-dark(var(--royal), var(--royal-light));
+    --button: var(--royal);
+    --button-text: var(--white);
+    --logo-top: light-dark(var(--royal), var(--cream));
+    --logo-bottom: var(--slate);
+    --logo-name: var(--text);
+    --shadow: light-dark(rgb(47 37 49 / 0.12), rgb(0 0 0 / 0.4));
     --error-bg: light-dark(#fce8e6, #4a1f1c);
     --error-text: light-dark(#a50e0e, #f9dedc);
+
+    --font-text: "Inter", "Segoe UI", Ubuntu, system-ui, sans-serif;
+    --font-display: "Poppins", "Inter", "Segoe UI", Ubuntu, system-ui, sans-serif;
 }
 
 :root[data-theme="light"] {
@@ -33,5 +138,17 @@ body {
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: "Google Sans", "Segoe UI", Ubuntu, system-ui, sans-serif;
+    font-family: var(--font-text);
+}
+
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--font-display);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
