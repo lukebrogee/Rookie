@@ -5,6 +5,9 @@ namespace Rookie.Web.Sessions;
 /// <summary>Immutable, so the screen can read it while a reply is still being written.</summary>
 public sealed record ChatMessage(Guid Id, ChatRole Role, string Content)
 {
+    /// <summary>Sent with web search turned off. Never shown to the model while it can search.</summary>
+    public bool IsPrivate { get; init; }
+
     public string Thinking { get; init; } = "";
 
     public MessageStatus Status { get; init; } = MessageStatus.Complete;

@@ -73,3 +73,33 @@ svg {
     background: var(--active);
     color: var(--muted);
 }
+
+.search {
+    display: flex;
+    gap: 0.4rem;
+    width: auto;
+    padding: 0 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.search.on {
+    border-color: transparent;
+    background: var(--active);
+    color: var(--text);
+}
+
+.search svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}

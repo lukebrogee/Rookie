@@ -48,9 +48,22 @@ The layout follows Google Gemini's chat interface, with a soft, clean finish. Co
 
 ## Web Search
 
+- A "Search on" / "Search off" button sits in the input bar, on by default and remembered per chat. It is hidden when no search key is set.
+- Messages sent with search off, and their replies, carry a small "Private" lock.
+- After a chat has searched, links that no search returned are written out as text.
 - While searching, an animated line shows "Searching the web for ...", then "Reading the results".
 - A searched reply has a collapsed "Searched the web" section below it, with the queries and source links.
 - A failed search shows a note saying why.
+
+## Settings
+
+- A "Settings" link at the bottom of the sidebar.
+- Model: the configured model's name, an "Update model" button, and download progress.
+
+## Memory
+
+- "Memory saved" appears under a reply that added facts, collapsed, with a link to Settings.
+- Settings lists the facts with "Forget" buttons, "Forget all" (two clicks), an add box and an on/off checkbox.
 
 ## Session Titles
 

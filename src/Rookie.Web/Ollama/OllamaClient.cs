@@ -54,27 +54,77 @@ public sealed class OllamaClient(HttpClient http, IOptions<OllamaOptions> option
         }
     }
 
-    public async Task<string> CompleteAsync(IReadOnlyList<OllamaMessage> messages, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<OllamaPullProgress> PullModelAsync(
+        string model,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var response = await PostAsync(messages, tools: null, stream: false, think: false, cancellationToken);
+        using var response = await SendAsync("api/pull", new OllamaPullRequest(model, true), cancellationToken);
+        await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var reader = new StreamReader(body);
+
+        while (await ReadLineAsync(reader, cancellationToken) is { } line)
+        {
+            if (line.Length == 0)
+            {
+                continue;
+            }
+
+            OllamaPullResponse? part;
+            try
+            {
+                part = JsonSerializer.Deserialize<OllamaPullResponse>(line, Json);
+            }
+            catch (JsonException ex)
+            {
+                throw new OllamaException("Ollama sent a response Rookie could not read.", ex);
+            }
+
+            if (part?.Error is { } error)
+            {
+                throw new OllamaException($"Ollama returned an error: {error}");
+            }
+
+            var status = part?.Status ?? "";
+            yield return new OllamaPullProgress(status, part?.Completed, part?.Total);
+
+            if (status == "success")
+            {
+                yield break;
+            }
+        }
+
+        throw new OllamaException("The download stopped before it finished.");
+    }
+
+    public async Task<string> CompleteAsync(
+        IReadOnlyList<OllamaMessage> messages,
+        CancellationToken cancellationToken,
+        JsonElement? format = null)
+    {
+        using var response = await PostAsync(messages, tools: null, stream: false, think: false, cancellationToken, format);
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         return Parse(text).Message?.Content ?? "";
     }
 
-    private async Task<HttpResponseMessage> PostAsync(
+    private Task<HttpResponseMessage> PostAsync(
         IReadOnlyList<OllamaMessage> messages,
         IReadOnlyList<OllamaTool>? tools,
         bool stream,
         bool think,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        JsonElement? format = null)
     {
         // The title and reply requests must use the same context size, or Ollama reloads the model between them.
-        var request = new HttpRequestMessage(HttpMethod.Post, "api/chat")
-        {
-            Content = JsonContent.Create(
-                new OllamaChatRequest(_options.Model, messages, stream, think, new OllamaRequestOptions(_options.ContextSize), tools),
-                options: Json),
-        };
+        return SendAsync(
+            "api/chat",
+            new OllamaChatRequest(_options.Model, messages, stream, think, // A structured answer should be the same every time, so it gets no randomness.
+                new OllamaRequestOptions(_options.ContextSize, format is null ? null : 0), tools, format),
+            cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync<T>(string path, T payload, CancellationToken cancellationToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(payload, options: Json) };
 
         HttpResponseMessage response;
         try

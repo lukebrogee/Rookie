@@ -24,6 +24,13 @@ public sealed record OllamaToolCall(OllamaFunctionCall Function);
 
 public sealed record OllamaFunctionCall(string Name, JsonElement Arguments);
 
+/// <summary>One step of a model download.</summary>
+public sealed record OllamaPullProgress(string Status, long? Completed = null, long? Total = null);
+
+internal sealed record OllamaPullRequest(string Model, bool Stream);
+
+internal sealed record OllamaPullResponse(string? Status, long? Completed, long? Total, string? Error);
+
 /// <summary>A tool offered to the model.</summary>
 public sealed record OllamaTool(string Type, OllamaToolFunction Function);
 
@@ -35,9 +42,12 @@ internal sealed record OllamaChatRequest(
     bool Stream,
     bool Think,
     OllamaRequestOptions Options,
-    IReadOnlyList<OllamaTool>? Tools = null);
+    IReadOnlyList<OllamaTool>? Tools = null,
+    JsonElement? Format = null);
 
-internal sealed record OllamaRequestOptions([property: JsonPropertyName("num_ctx")] int ContextSize);
+internal sealed record OllamaRequestOptions(
+    [property: JsonPropertyName("num_ctx")] int ContextSize,
+    double? Temperature = null);
 
 internal sealed record OllamaChatResponse(OllamaResponseMessage? Message, bool Done, string? Error);
 

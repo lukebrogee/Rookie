@@ -17,6 +17,12 @@
 
 - [x] Web search (Tavily)
 - [ ] Sports data tool for truly live scores
+- [x] Search on/off, restricted links, model update button
+- [ ] Tailscale on the server
+- [ ] Save the private flag and search choice in the database
+- [x] Memory across chats
+- [ ] **Before moving to the server:** save memories to disk or the database (they are lost on restart)
+- [ ] Summaries of past chats in memory
 - [ ] Local database for sessions and context
 - [ ] `+` button for file uploads
 - [ ] Three-dot menu on each session: pin, rename, delete

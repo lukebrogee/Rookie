@@ -13,7 +13,7 @@ Version 1 is built. It was tested on the Windows laptop, both with `dotnet run` 
 | Run on the laptop | `dotnet run --project src/Rookie.Web`, then open `http://localhost:5000` |
 | Test | `dotnet test` |
 | Run on the Ubuntu server | `docker compose up -d --build`, then open `http://<server-address>:5000` |
-| Test the container on Windows | `docker compose build`, then `docker run --rm -p 5000:5000 -e Ollama__BaseUrl=http://host.docker.internal:11434 rookie` |
+| Test the container on Windows | `docker compose build`, then `docker run --rm -p 5000:5000 --env-file src/Rookie.Web/.env -e Ollama__BaseUrl=http://host.docker.internal:11434 rookie` |
 
 ## Version 1 Scope
 
@@ -22,6 +22,7 @@ Version 1 is built. It was tested on the Windows laptop, both with `dotnet run` 
 - Replies streamed as they are generated
 - Model thinking shown in a collapsible section
 - Web search when the model needs current information
+- Memory of facts about the user across chats ([docs/memory.md](docs/memory.md))
 - Light and dark mode
 - Sessions held in memory (lost when Rookie restarts)
 
@@ -40,7 +41,7 @@ Deferred work is in [TODO.md](TODO.md). The interface is described in [docs/UI.m
 
 ## Users and Access
 
-One user, on the home network only. No login. Do not expose Rookie to the internet in this form.
+One user, on the home network and, from outside, through Tailscale. No login. Do not forward a port to Rookie from the internet. See [docs/security.md](docs/security.md).
 
 ## Architecture
 
@@ -118,4 +119,11 @@ No conversion step is needed. The Dockerfile compiles Rookie inside a Linux .NET
 | 2026-12-27 | Tavily for web search, behind `IWebSearchClient` | Free tier, built for models; replaceable |
 | 2026-12-27 | The model decides when to search | User preference |
 | 2026-12-27 | US Eastern time and Cincinnati, OH given to the model | Answers about "today" and local questions |
-| 2026-12-27 | Secrets in `src/Rookie.Web/.env` | Kept out of Git and the image |
+| 2026-12-27 | Secrets in `src/Rookie.Web/.env` on the laptop, an OS variable on the server | Kept out of Git and the image |
+| 2026-12-27 | Search on/off button, on by default | Replaces the earlier "no button" choice, for private messages |
+| 2026-12-27 | Restricted links after a search | Limits what a malicious page can do |
+| 2026-12-27 | Model updates through Ollama's `/api/pull` | No ports or system commands |
+| 2026-12-27 | Remote access through Tailscale | No open ports |
+| 2026-12-27 | Memories saved automatically, from the user's messages only, in memory for now | User preference |
+| 2026-12-27 | Facts from search-off messages stay private | Same rule as private messages |
+| 2026-12-27 | The user's last name is removed from search queries in code; the first name is not | Prompt wording alone did not stop it, and first names are common words in other searches |

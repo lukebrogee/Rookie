@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Rookie.Web.Conversations;
+using Rookie.Web.Memories;
 using Rookie.Web.Ollama;
 using Rookie.Web.Sessions;
 using Rookie.Web.WebSearch;
@@ -13,25 +14,32 @@ public class ConversationServiceTests
     private readonly FakeOllamaClient _ollama = new();
     private readonly FakeWebSearchClient _search = new();
     private readonly InMemorySessionStore _store = new();
+    private readonly MemoryService _memory;
     private readonly ConversationService _service;
+    private readonly AssistantOptions _assistant = new();
 
     public ConversationServiceTests()
     {
         var titles = new TitleGenerator(_ollama, NullLogger<TitleGenerator>.Instance);
+        _memory = new MemoryService(
+            new InMemoryMemoryStore(),
+            new MemoryExtractor(_ollama, NullLogger<MemoryExtractor>.Instance),
+            TimeProvider.System);
         _service = new ConversationService(
             _store,
             _ollama,
             titles,
+            _memory,
             _search,
-            Options.Create(new AssistantOptions()),
+            Options.Create(_assistant),
             Options.Create(new WebSearchOptions { MaxSearchesPerReply = 2 }),
             TimeProvider.System,
             NullLogger<ConversationService>.Instance);
     }
 
-    private async Task<ChatSession> SendAndWaitAsync(Guid? id, string text)
+    private async Task<ChatSession> SendAndWaitAsync(Guid? id, string text, bool searchOn = true)
     {
-        var result = await _service.SendAsync(id, text);
+        var result = await _service.SendAsync(id, text, searchOn);
         Assert.NotNull(result);
         await result.Completion.WaitAsync(TimeSpan.FromSeconds(5));
         return (await _store.GetAsync(result.SessionId))!;
@@ -204,6 +212,145 @@ public class ConversationServiceTests
 
         Assert.Contains("Sunday, December 27, 2026", prompt);
         Assert.Contains("Cincinnati, OH", prompt);
+    }
+
+    [Fact]
+    public async Task PrivateMessages_AreHiddenWhileTheModelCanSearch()
+    {
+        _search.IsConfigured = true;
+        var first = await SendAndWaitAsync(null, "Public one");
+        await SendAndWaitAsync(first.Id, "My password is hunter2", searchOn: false);
+
+        Assert.Null(_ollama.Tools[^1]);
+        Assert.False(_service.IsSearchOn(first.Id));
+        Assert.Contains(_ollama.Histories[^1], m => m.Content == "Public one");
+
+        var session = await SendAndWaitAsync(first.Id, "Public two");
+
+        Assert.NotNull(_ollama.Tools[^1]);
+        Assert.Equal(["Public one", "Hello", "Public two"], _ollama.Histories[^1].Skip(1).Select(m => m.Content));
+        Assert.Equal([false, false, true, true, false, false], session.Messages.Select(m => m.IsPrivate));
+    }
+
+    [Fact]
+    public async Task SearchOff_StillSeesEarlierPrivateMessages()
+    {
+        _search.IsConfigured = true;
+        var first = await SendAndWaitAsync(null, "Secret", searchOn: false);
+
+        await SendAndWaitAsync(first.Id, "What did I say?", searchOn: false);
+
+        Assert.Contains(_ollama.Histories[^1], m => m.Content == "Secret");
+    }
+
+    [Fact]
+    public void SearchedLinks_RestrictFromTheFirstSearchOn()
+    {
+        var plain = new ChatMessage(Guid.NewGuid(), ChatRole.Assistant, "a");
+        var searched = plain with { Searches = ["q"], Sources = [new SearchSource("S", "https://example.com/s")] };
+
+        var links = SearchedLinks.ForEachMessage([plain, searched, plain]).Select(p => p.AllowedLinks).ToList();
+
+        Assert.Null(links[0]);
+        Assert.Equal(["https://example.com/s"], links[1]!);
+        Assert.Equal(["https://example.com/s"], links[2]!);
+    }
+
+    [Fact]
+    public async Task Memories_AreLearnedAndUsedInOtherChats()
+    {
+        _ollama.Facts = """{"facts":["The user's name is Alex."]}""";
+        var first = await SendAndWaitAsync(null, "Hi, my name is Alex.");
+
+        var saved = Assert.Single(await _memory.ListAsync());
+        Assert.Equal(first.Messages[1].Id, saved.SourceMessageId);
+
+        await SendAndWaitAsync(null, "What is my name?");
+
+        Assert.Contains("The user's name is Alex.", _ollama.Histories[^1][0].Content);
+        Assert.Single(await _memory.ListAsync());
+    }
+
+    [Fact]
+    public async Task PrivateMemories_AreHiddenWhileTheModelCanSearch()
+    {
+        _search.IsConfigured = true;
+        _ollama.Facts = """{"facts":["Banks at Example Bank."]}""";
+        await SendAndWaitAsync(null, "I bank at Example Bank.", searchOn: false);
+        _ollama.Facts = """{"facts":[]}""";
+
+        await SendAndWaitAsync(null, "Hello");
+        Assert.DoesNotContain("Example Bank", _ollama.Histories[^1][0].Content);
+        Assert.DoesNotContain("Example Bank", _ollama.FactPrompts[^1]);
+
+        await SendAndWaitAsync(null, "Hello", searchOn: false);
+        Assert.Contains("Example Bank", _ollama.Histories[^1][0].Content);
+    }
+
+    [Fact]
+    public async Task MemoryOff_LearnsAndRecallsNothing()
+    {
+        await _memory.AddAsync("Likes chess.", isPrivate: false);
+        _memory.SetEnabled(false);
+
+        await SendAndWaitAsync(null, "Hello");
+
+        Assert.Empty(_ollama.FactPrompts);
+        Assert.DoesNotContain("chess", _ollama.Histories[^1][0].Content);
+    }
+
+    private void SearchFor(string query)
+    {
+        _search.IsConfigured = true;
+        var round = 0;
+        _ollama.Reply = _ => round++ == 0
+            ? FakeOllamaClient.Chunks(SearchRequest(query))
+            : FakeOllamaClient.Chunks(new OllamaChunk("", "Done."));
+    }
+
+    [Fact]
+    public async Task ConfiguredName_IsRemovedFromTheQuery()
+    {
+        _assistant.UserName = "Alex Rivera";
+        SearchFor("Rookie app by Alex Rivera");
+
+        var reply = (await SendAndWaitAsync(null, "Hi")).Messages[1];
+
+        Assert.Equal(["Rookie app by Alex"], _search.Queries);
+        Assert.Equal(["Rookie app by Alex"], reply.Searches);
+    }
+
+    [Fact]
+    public async Task NameFromMemory_IsRemovedFromTheQuery()
+    {
+        await _memory.AddAsync("The user's name is Alex Rivera.", isPrivate: true);
+        SearchFor("Alex Rivera chess club");
+
+        await SendAndWaitAsync(null, "Hi");
+
+        Assert.Equal(["Alex chess club"], _search.Queries);
+    }
+
+    [Fact]
+    public async Task LastNameFromMemory_IsRemovedFromTheQuery()
+    {
+        await _memory.AddAsync("The user's last name is Rivera.", isPrivate: false);
+        SearchFor("Rivera chess club");
+
+        await SendAndWaitAsync(null, "Hi");
+
+        Assert.Equal(["chess club"], _search.Queries);
+    }
+
+    [Fact]
+    public async Task QueryThatIsOnlyTheLastName_IsNotSent()
+    {
+        _assistant.UserName = "Alex Rivera";
+        SearchFor("Rivera");
+
+        await SendAndWaitAsync(null, "Who am I?");
+
+        Assert.Empty(_search.Queries);
     }
 
     [Fact]

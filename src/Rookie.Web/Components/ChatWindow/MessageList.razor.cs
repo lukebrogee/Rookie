@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Rookie.Web.Memories;
 using Rookie.Web.Sessions;
 
 namespace Rookie.Web.Components.ChatWindow;
@@ -11,6 +12,8 @@ public partial class MessageList : ComponentBase
     private int _shownCount;
 
     [Parameter] public ChatSession? Session { get; set; }
+
+    [Parameter] public IReadOnlyList<Memory> Memories { get; set; } = [];
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 

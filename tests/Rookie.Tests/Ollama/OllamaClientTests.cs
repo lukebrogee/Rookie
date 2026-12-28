@@ -78,6 +78,53 @@ public class OllamaClientTests
         Assert.DoesNotContain("tool", handler.Request);
     }
 
+    [Fact]
+    public async Task Pull_ReportsProgressUntilSuccess()
+    {
+        var handler = new StubHandler(HttpStatusCode.OK, """
+            {"status":"pulling abc","total":100,"completed":40}
+            {"status":"success"}
+            """);
+        var steps = new List<OllamaPullProgress>();
+
+        await foreach (var step in Client(handler).PullModelAsync("test-model", CancellationToken.None))
+        {
+            steps.Add(step);
+        }
+
+        Assert.Equal([new("pulling abc", 40, 100), new("success")], steps);
+        Assert.Contains("\"model\":\"test-model\"", handler.Request);
+    }
+
+    [Theory]
+    [InlineData("""{"error":"file does not exist"}""", "file does not exist")]
+    [InlineData("""{"status":"pulling abc"}""", "before it finished")]
+    public async Task Pull_ReportsErrors(string body, string expected)
+    {
+        var client = Client(new StubHandler(HttpStatusCode.OK, body));
+
+        var error = await Assert.ThrowsAsync<OllamaException>(async () =>
+        {
+            await foreach (var _ in client.PullModelAsync("test-model", CancellationToken.None))
+            {
+            }
+        });
+
+        Assert.Contains(expected, error.Message);
+    }
+
+    [Fact]
+    public async Task Complete_WithAFormat_TurnsRandomnessOff()
+    {
+        var handler = new StubHandler(HttpStatusCode.OK, """{"message":{"content":"{}"},"done":true}""");
+        var format = System.Text.Json.JsonSerializer.SerializeToElement(new { type = "object" });
+
+        await Client(handler).CompleteAsync([new("user", "Hi")], CancellationToken.None, format);
+
+        Assert.Contains("\"temperature\":0", handler.Request);
+        Assert.Contains("\"format\":{\"type\":\"object\"}", handler.Request);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.NotFound, """{"error":"model not found"}""", "model not found")]
     [InlineData(HttpStatusCode.OK, """{"error":"out of memory"}""", "out of memory")]

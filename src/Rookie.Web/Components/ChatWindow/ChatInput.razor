@@ -2,6 +2,23 @@
     <div class="input-bar">
         <textarea @ref="_textarea" rows="1" placeholder="Ask Rookie..." aria-label="Message"></textarea>
 
+        @if (ShowSearchToggle)
+        {
+            <button type="button" class="search @(SearchOn ? "on" : null)" aria-pressed="@(SearchOn ? "true" : "false")"
+                    title="@(SearchOn ? "Web search is on. Click to turn it off." : "Web search is off. These messages stay out of searches.")"
+                    @onclick="OnToggleSearch">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+                    @if (!SearchOn)
+                    {
+                        <path d="M4 4l16 16" />
+                    }
+                </svg>
+                @(SearchOn ? "Search on" : "Search off")
+            </button>
+        }
+
         @if (IsGenerating)
         {
             <button type="button" class="stop" title="Stop" aria-label="Stop" @onclick="OnStop">

@@ -1,0 +1,50 @@
+<section>
+    <h2>Memory</h2>
+    <p>
+        Facts about you that Rookie uses in every chat. They are lost when Rookie restarts.
+        Private ones are used only while search is off.
+    </p>
+
+    <label class="row">
+        <input type="checkbox" checked="@Memory.Enabled" @onchange="e => Memory.SetEnabled(e.Value is true)" />
+        Use and save memories
+    </label>
+
+    @if (_memories.Count == 0)
+    {
+        <p class="empty">Nothing remembered yet.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var memory in _memories)
+            {
+                <li @key="memory.Id">
+                    <span class="fact">@memory.Text</span>
+                    @if (memory.IsPrivate)
+                    {
+                        <PrivateMark />
+                    }
+                    <button type="button" class="plain" aria-label="@($"Forget: {memory.Text}")" @onclick="() => Memory.RemoveAsync(memory.Id)">
+                        Forget
+                    </button>
+                </li>
+            }
+        </ul>
+        <button type="button" class="plain" @onclick="ForgetAllAsync">
+            @(_confirmingClear ? "Click again to forget everything" : "Forget all")
+        </button>
+    }
+
+    <form class="row" @onsubmit="AddAsync" @onsubmit:preventDefault>
+        <input type="text" maxlength="200" placeholder="Add a fact, such as: I prefer short answers" aria-label="New memory"
+               @bind="_text" @bind:event="oninput" />
+        <label><input type="checkbox" @bind="_private" /> Private</label>
+        <button type="submit">Add</button>
+    </form>
+
+    @if (_message.Length > 0)
+    {
+        <p class="empty" role="status">@_message</p>
+    }
+</section>

@@ -20,6 +20,34 @@ public class MarkdownRendererTests
     public void BlocksUnsafeContent(string markdown, string forbidden) =>
         Assert.DoesNotContain(forbidden, _renderer.ToHtml(markdown));
 
+    [Theory]
+    [InlineData("[click](https://evil.example/?d=secret)")]
+    [InlineData("https://evil.example/?d=secret")]
+    [InlineData("<https://evil.example/?d=secret>")]
+    [InlineData("![x](https://evil.example/?d=secret)")]
+    [InlineData("[click][r]\n\n[r]: https://evil.example/?d=secret")]
+    [InlineData("<me@evil.example>")]
+    [InlineData("[see https://evil.example](https://evil.example/?d=secret)")]
+    [InlineData("[more](https://example.com/page?d=secret)")]
+    public void RestrictedLinks_AreNotClickable(string markdown)
+    {
+        var html = _renderer.ToHtml(markdown, new HashSet<string> { "https://example.com/page" });
+
+        Assert.DoesNotContain("<a ", html);
+        Assert.Contains("evil.example", html.Replace("example.com/page", "evil.example"));
+    }
+
+    [Fact]
+    public void RestrictedLinks_KeepReturnedSources()
+    {
+        var html = _renderer.ToHtml(
+            "[**the page**](https://example.com/page) and [other](https://evil.example)",
+            new HashSet<string> { "https://example.com/page" });
+
+        Assert.Contains("href=\"https://example.com/page\"", html);
+        Assert.Contains("other (https://evil.example)", html);
+    }
+
     [Fact]
     public void WebLinksOpenInNewTab() =>
         Assert.Contains("target=\"_blank\"", _renderer.ToHtml("[site](https://example.com)"));

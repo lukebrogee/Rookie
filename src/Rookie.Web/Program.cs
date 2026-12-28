@@ -3,6 +3,8 @@ using Rookie.Web.Components;
 using Rookie.Web.Configuration;
 using Rookie.Web.Conversations;
 using Rookie.Web.Formatting;
+using Rookie.Web.Memories;
+using Rookie.Web.ModelUpdates;
 using Rookie.Web.Ollama;
 using Rookie.Web.Sessions;
 using Rookie.Web.WebSearch;
@@ -49,7 +51,11 @@ builder.Services.AddSingleton<IWebSearchClient>(services =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ISessionStore, InMemorySessionStore>();
 builder.Services.AddSingleton<TitleGenerator>();
+builder.Services.AddSingleton<IMemoryStore, InMemoryMemoryStore>();
+builder.Services.AddSingleton<MemoryExtractor>();
+builder.Services.AddSingleton<MemoryService>();
 builder.Services.AddSingleton<ConversationService>();
+builder.Services.AddSingleton<ModelUpdateService>();
 builder.Services.AddSingleton<MarkdownRenderer>();
 
 var app = builder.Build();
@@ -57,6 +63,18 @@ var app = builder.Build();
 app.Logger.LogInformation(
     "Web search is {State}",
     app.Services.GetRequiredService<IWebSearchClient>().IsConfigured ? "on" : "off: no WebSearch__ApiKey was found");
+
+// Says only whether a last name is set, so the name stays out of the log.
+var userName = app.Services.GetRequiredService<IOptions<AssistantOptions>>().Value.UserName;
+if (userName.Trim().Contains(' '))
+{
+    app.Logger.LogInformation("The user's last name is removed from search queries");
+}
+else
+{
+    app.Logger.LogWarning(
+        "Assistant__UserName has no last name: searches are only filtered for names saved in memory");
+}
 
 if (!app.Environment.IsDevelopment())
 {

@@ -10,6 +10,12 @@ public partial class ChatInput : ComponentBase, IDisposable
 
     [Parameter] public bool IsGenerating { get; set; }
 
+    [Parameter] public bool ShowSearchToggle { get; set; }
+
+    [Parameter] public bool SearchOn { get; set; }
+
+    [Parameter] public EventCallback OnToggleSearch { get; set; }
+
     [Parameter] public EventCallback<string> OnSend { get; set; }
 
     [Parameter] public EventCallback OnStop { get; set; }

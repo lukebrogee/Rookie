@@ -10,9 +10,10 @@
         }
         else
         {
-            @foreach (var message in Session.Messages)
+            @foreach (var (message, allowedLinks) in SearchedLinks.ForEachMessage(Session.Messages))
             {
-                <MessageBubble @key="message.Id" Message="message" />
+                <MessageBubble @key="message.Id" Message="message" AllowedLinks="allowedLinks"
+                               Saved="Memories.Where(m => m.SourceMessageId == message.Id).ToList()" />
             }
         }
     </div>

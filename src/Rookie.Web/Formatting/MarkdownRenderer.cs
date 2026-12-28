@@ -20,9 +20,18 @@ public sealed class MarkdownRenderer
         .UseEmphasisExtras()
         .Build();
 
-    public string ToHtml(string markdown)
+    /// <param name="markdown">The reply text.</param>
+    /// <param name="allowedLinks">
+    /// When set, only links to exactly these addresses work. Others are written out as plain text.
+    /// </param>
+    public string ToHtml(string markdown, IReadOnlySet<string>? allowedLinks = null)
     {
         var document = Markdown.Parse(markdown, _pipeline);
+
+        if (allowedLinks is not null)
+        {
+            WriteOutOtherLinks(document, allowedLinks);
+        }
 
         foreach (var link in document.Descendants<LinkInline>())
         {
@@ -53,6 +62,47 @@ public sealed class MarkdownRenderer
 
         return document.ToHtml(_pipeline);
     }
+
+    private static void WriteOutOtherLinks(MarkdownDocument document, IReadOnlySet<string> allowedLinks)
+    {
+        var allowed = allowedLinks.Select(Normalize).ToHashSet(StringComparer.Ordinal);
+
+        // Innermost first, and listed up front because the tree changes underneath.
+        foreach (var link in document.Descendants<LinkInline>().Reverse().ToList())
+        {
+            var url = link.Url ?? "";
+            if (allowed.Contains(Normalize(url)))
+            {
+                continue;
+            }
+
+            var label = string.Concat(link.Descendants<LiteralInline>().Select(l => l.Content.ToString()));
+            while (link.FirstChild is { } child)
+            {
+                child.Remove();
+                link.InsertBefore(child);
+            }
+
+            // Show where it pointed, unless the text already is the address.
+            if (url.Length > 0 && label != url)
+            {
+                link.InsertBefore(new LiteralInline($" ({url})"));
+            }
+
+            link.Remove();
+        }
+
+        foreach (var link in document.Descendants<AutolinkInline>().ToList())
+        {
+            if (link.IsEmail || !allowed.Contains(Normalize(link.Url)))
+            {
+                link.ReplaceBy(new LiteralInline(link.Url));
+            }
+        }
+    }
+
+    private static string Normalize(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.AbsoluteUri : url;
 
     private static bool IsSafe(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri)

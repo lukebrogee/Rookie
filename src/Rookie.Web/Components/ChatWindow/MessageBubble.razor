@@ -1,10 +1,19 @@
 @if (Message.Role == ChatRole.User)
 {
     <div class="user">@Message.Content</div>
+    @if (Message.IsPrivate)
+    {
+        <div class="user-mark"><PrivateMark /></div>
+    }
 }
 else
 {
     <div class="reply">
+        @if (Message.IsPrivate)
+        {
+            <PrivateMark />
+        }
+
         @if (Message.Thinking.Length > 0)
         {
             <ThinkingSection Text="@Message.Thinking" InProgress="IsThinking" />
@@ -45,6 +54,20 @@ else
         else if (Message.Status == MessageStatus.Failed)
         {
             <div class="error" role="alert">@Message.Error</div>
+        }
+
+        @if (Saved.Count > 0)
+        {
+            <details class="memory-saved">
+                <summary>Memory saved</summary>
+                <ul>
+                    @foreach (var memory in Saved)
+                    {
+                        <li @key="memory.Id">@memory.Text</li>
+                    }
+                </ul>
+                <a href="settings">Manage memories</a>
+            </details>
         }
     </div>
 }

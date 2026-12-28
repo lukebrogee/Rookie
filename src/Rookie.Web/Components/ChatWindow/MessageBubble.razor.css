@@ -68,3 +68,22 @@
 .markdown ::deep a {
     color: var(--accent);
 }
+
+.user-mark {
+    margin-top: -1.2rem;
+    text-align: right;
+}
+
+.memory-saved {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.memory-saved summary {
+    cursor: pointer;
+}
+
+.memory-saved a {
+    color: var(--accent);
+}

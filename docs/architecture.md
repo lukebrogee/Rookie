@@ -31,6 +31,8 @@ All paths are under `src/Rookie.Web/`.
 | `ChatWindow/MessageList` | The scrolling conversation, or the greeting |
 | `ChatWindow/MessageBubble` | One message: text, thinking, loading, error |
 | `ChatWindow/ThinkingSection` | Collapsible reasoning |
+| `ChatWindow/PrivateMark` | Lock on messages sent with search off |
+| `Pages/Settings` | Model update |
 | `ChatWindow/SourceList` | Search queries and source links |
 | `ChatWindow/LoadingIndicator` | Animated dots |
 | `ChatWindow/ChatInput` | Text box with Send and Stop |
@@ -43,6 +45,7 @@ A component's markup is in `.razor`, its C# in `.razor.cs` and its styles in `.r
 |---|---|
 | `ConversationService` | Runs the send flow, Stop and errors. The only thing that changes sessions |
 | `TitleGenerator` | Asks the model for a title, with a fallback |
+| `SearchedLinks` | Which links each reply may offer |
 | `SystemPrompt` | Date, home city and when to search |
 | `WebSearchTool` | The tool definition and how results are worded |
 | `AssistantOptions` | Time zone and home city |
@@ -67,6 +70,23 @@ A component's markup is in `.razor`, its C# in `.razor.cs` and its styles in `.r
 | `OllamaContracts` | Request and response shapes |
 | `OllamaOptions` | Settings |
 | `OllamaException` | Errors, worded so they can be shown in the chat |
+
+### `Memories/`: what is remembered across chats
+
+| File | Job |
+|---|---|
+| `MemoryService` | Saves, recalls and forgets facts |
+| `MemoryExtractor` | Asks the model for facts in a message |
+| `IMemoryStore`, `InMemoryMemoryStore` | Where facts are kept |
+| `Memory` | One fact |
+
+The screens are `Pages/MemorySettings` and the note in `MessageBubble`. See [memory.md](memory.md).
+
+### `ModelUpdates/`
+
+| File | Job |
+|---|---|
+| `ModelUpdateService` | Downloads the configured model and tracks progress |
 
 ### `WebSearch/`: searching the web
 
@@ -109,6 +129,8 @@ See [web-search.md](web-search.md).
 - **Markdown is restricted.** Raw HTML is shown as text, only `http`, `https` and `mailto` links work, and images become links.
 
 ## Adding a Database Later
+
+Implement `IMemoryStore` too. Store each message's `IsPrivate` flag and each chat's search on/off choice (now held in `ConversationService`). Losing either would expose private messages to searches.
 
 Write a class that implements `ISessionStore` and register it in `Program.cs` instead of `InMemorySessionStore`. One thing to change first: the service saves after every streamed piece. That costs nothing in memory, but a database version should write less often.
 

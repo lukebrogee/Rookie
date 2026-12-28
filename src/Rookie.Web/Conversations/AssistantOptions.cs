@@ -10,4 +10,10 @@ public sealed class AssistantOptions
 
     /// <summary>Used for questions such as the weather. Leave empty to share no location.</summary>
     public string HomeCity { get; set; } = "";
+
+    /// <summary>
+    /// The user's full name. The last name is removed from every search query. It is personal, so set it in .env or the OS,
+    /// not in appsettings.json.
+    /// </summary>
+    public string UserName { get; set; } = "";
 }

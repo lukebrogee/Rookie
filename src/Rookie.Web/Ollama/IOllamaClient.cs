@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Rookie.Web.Ollama;
 
 public interface IOllamaClient
@@ -8,6 +10,15 @@ public interface IOllamaClient
         IReadOnlyList<OllamaTool>? tools,
         CancellationToken cancellationToken);
 
+    /// <summary>Downloads the newest version of a model, reporting progress. Ends with status "success".</summary>
+    IAsyncEnumerable<OllamaPullProgress> PullModelAsync(string model, CancellationToken cancellationToken);
+
     /// <summary>Returns a whole short answer at once, with thinking off.</summary>
-    Task<string> CompleteAsync(IReadOnlyList<OllamaMessage> messages, CancellationToken cancellationToken);
+    /// <param name="messages">What to send.</param>
+    /// <param name="cancellationToken">Stops the request.</param>
+    /// <param name="format">A JSON schema the answer must follow.</param>
+    Task<string> CompleteAsync(
+        IReadOnlyList<OllamaMessage> messages,
+        CancellationToken cancellationToken,
+        JsonElement? format = null);
 }

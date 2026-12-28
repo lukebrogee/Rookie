@@ -1,0 +1,43 @@
+@page "/settings"
+@implements IDisposable
+@inject ModelUpdateService Updates
+
+<PageTitle>Settings - Rookie</PageTitle>
+
+<div class="settings">
+    <h1>Settings</h1>
+
+    <section>
+        <h2>Model</h2>
+        <p>Download the newest version of <strong>@Updates.Model</strong> through Ollama.</p>
+
+        <button type="button" disabled="@Updates.IsRunning" @onclick="Start">
+            @(Updates.IsRunning ? "Updating…" : "Update model")
+        </button>
+
+        @if (Updates.Status.Length > 0)
+        {
+            <div class="status @(Updates.Failed ? "failed" : null)" role="status">
+                @Updates.Status
+                @if (Updates.Percent is { } percent)
+                {
+                    <progress max="100" value="@percent"></progress>
+                    <span>@percent%</span>
+                }
+            </div>
+        }
+    </section>
+
+    <MemorySettings />
+</div>
+
+@code {
+    protected override void OnInitialized() => Updates.Changed += OnChanged;
+
+    public void Dispose() => Updates.Changed -= OnChanged;
+
+    // Not awaited: the page shows progress through the Changed event.
+    private void Start() => _ = Updates.UpdateAsync();
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+}

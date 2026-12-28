@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using Microsoft.Extensions.Options;
+using Rookie.Web.Memories;
 using Rookie.Web.Ollama;
 using Rookie.Web.Sessions;
 using Rookie.Web.WebSearch;
@@ -15,6 +16,7 @@ public sealed class ConversationService(
     ISessionStore store,
     IOllamaClient ollama,
     TitleGenerator titles,
+    MemoryService memory,
     IWebSearchClient search,
     IOptions<AssistantOptions> assistant,
     IOptions<WebSearchOptions> searchOptions,
@@ -26,6 +28,9 @@ public sealed class ConversationService(
     /// <summary>Sessions with a reply in progress.</summary>
     private readonly ConcurrentDictionary<Guid, CancellationTokenSource> _active = new();
 
+    /// <summary>Sessions where the user turned web search off. Search is on for all others.</summary>
+    private readonly ConcurrentDictionary<Guid, bool> _searchOff = new();
+
     /// <summary>Raised with the session id whenever a session changes. May fire on any thread.</summary>
     public event Action<Guid>? Changed;
 
@@ -35,11 +40,30 @@ public sealed class ConversationService(
 
     public bool IsGenerating(Guid sessionId) => _active.ContainsKey(sessionId);
 
+    /// <summary>False when no search service is set up.</summary>
+    public bool IsSearchAvailable => search.IsConfigured;
+
+    public bool IsSearchOn(Guid sessionId) => !_searchOff.ContainsKey(sessionId);
+
+    public void SetSearchOn(Guid sessionId, bool on)
+    {
+        if (on)
+        {
+            _searchOff.TryRemove(sessionId, out _);
+        }
+        else
+        {
+            _searchOff[sessionId] = true;
+        }
+
+        Changed?.Invoke(sessionId);
+    }
+
     /// <summary>
     /// Adds the message and starts the reply in the background. A null or unknown id starts a new session.
     /// Returns null if the text is blank or the session is already replying.
     /// </summary>
-    public async Task<SendResult?> SendAsync(Guid? sessionId, string text)
+    public async Task<SendResult?> SendAsync(Guid? sessionId, string text, bool searchOn = true)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -63,13 +87,22 @@ public sealed class ConversationService(
         session = session with
         {
             Messages = session.Messages
-                .Add(new ChatMessage(Guid.NewGuid(), ChatRole.User, text.Trim()))
-                .Add(new ChatMessage(Guid.NewGuid(), ChatRole.Assistant, "") { Status = MessageStatus.Waiting }),
+                .Add(new ChatMessage(Guid.NewGuid(), ChatRole.User, text.Trim()) { IsPrivate = !searchOn })
+                .Add(new ChatMessage(Guid.NewGuid(), ChatRole.Assistant, "") { Status = MessageStatus.Waiting, IsPrivate = !searchOn }),
         };
+        SetSearchOn(id, searchOn);
         await SaveAsync(session);
 
         var token = cancellation.Token;
-        var completion = Task.Run(() => GenerateAsync(session, isNew, token));
+        var completion = Task.Run(async () =>
+        {
+            await GenerateAsync(session, isNew, token);
+
+            // After the reply, with the chat already free for the next message.
+            // Only the user's own words are read, so web pages cannot plant memories.
+            var (asked, reply) = (session.Messages[^2], session.Messages[^1]);
+            await memory.LearnAsync(asked.Content, asked.IsPrivate, reply.Id, CancellationToken.None);
+        });
         return new SendResult(id, completion);
     }
 
@@ -153,13 +186,14 @@ public sealed class ConversationService(
         Func<ChatMessage, Task> updateAsync,
         CancellationToken cancellationToken)
     {
-        var canSearch = search.IsConfigured;
+        // A private message is one sent with search off.
+        var canSearch = search.IsConfigured && !reply().IsPrivate;
         var maxSearches = searchOptions.Value.MaxSearchesPerReply;
         var messages = new List<OllamaMessage>
         {
-            new("system", SystemPrompt.Build(assistant.Value, time.GetUtcNow(), canSearch)),
+            new("system", SystemPrompt.Build(assistant.Value, time.GetUtcNow(), canSearch, await memory.RecallAsync(canSearch))),
         };
-        messages.AddRange(History(session));
+        messages.AddRange(History(session, canSearch));
 
         var thinking = new StringBuilder();
         var content = new StringBuilder();
@@ -231,8 +265,18 @@ public sealed class ConversationService(
                 }
                 else
                 {
-                    searches++;
-                    result = await SearchAsync(query, reply, updateAsync, cancellationToken);
+                    // The last name never leaves the server, whatever the model wrote.
+                    var (fullNames, lastNames) = await memory.KnownNamesAsync();
+                    var safeQuery = NameFilter.Remove(query, [assistant.Value.UserName, .. fullNames], lastNames);
+                    if (safeQuery.Length == 0)
+                    {
+                        result = "Not searched: the query was only the user's last name, which is never searched.";
+                    }
+                    else
+                    {
+                        searches++;
+                        result = await SearchAsync(safeQuery, reply, updateAsync, cancellationToken);
+                    }
                 }
 
                 messages.Add(new OllamaMessage("tool", result) { ToolName = call.Function.Name });
@@ -277,10 +321,13 @@ public sealed class ConversationService(
         }
     }
 
-    /// <summary>Everything said so far. Thinking and search results are not sent back, and empty replies are left out.</summary>
-    private static IEnumerable<OllamaMessage> History(ChatSession session) =>
+    /// <summary>
+    /// Everything said so far. Thinking and search results are not sent back, and empty replies are left out.
+    /// While the model can search, private messages are left out so they cannot end up in a query.
+    /// </summary>
+    private static IEnumerable<OllamaMessage> History(ChatSession session, bool canSearch) =>
         session.Messages
-            .Where(m => m.Content.Length > 0)
+            .Where(m => m.Content.Length > 0 && !(canSearch && m.IsPrivate))
             .Select(m => new OllamaMessage(m.Role == ChatRole.User ? "user" : "assistant", m.Content));
 
     private async Task SaveAsync(ChatSession session)
