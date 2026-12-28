@@ -16,4 +16,7 @@ public sealed class AssistantOptions
     /// not in appsettings.json.
     /// </summary>
     public string UserName { get; set; } = "";
+
+    /// <summary>Who Rookie is, read from Instructions/rookie.md at startup.</summary>
+    public string Instructions { get; set; } = "";
 }

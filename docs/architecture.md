@@ -46,7 +46,7 @@ A component's markup is in `.razor`, its C# in `.razor.cs` and its styles in `.r
 | `ConversationService` | Runs the send flow, Stop and errors. The only thing that changes sessions |
 | `TitleGenerator` | Asks the model for a title, with a fallback |
 | `SearchedLinks` | Which links each reply may offer |
-| `SystemPrompt` | Date, home city and when to search |
+| `SystemPrompt` | `Instructions/rookie.md` (who Rookie is), then date, time and time zone, home city, memories and when to search |
 | `WebSearchTool` | The tool definition and how results are worded |
 | `AssistantOptions` | Time zone and home city |
 | `SendResult` | The session id, and a task that ends when the reply does |

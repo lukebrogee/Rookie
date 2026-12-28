@@ -17,6 +17,7 @@
 
 - [x] Web search (Tavily)
 - [ ] Sports data tool for truly live scores
+- [ ] Find a better way to give Rookie the time: it can be up to 14 minutes behind, and the exact time would make Ollama reread the chat every minute
 - [x] Search on/off, restricted links, model update button
 - [ ] Tailscale on the server
 - [ ] Save the private flag and search choice in the database

@@ -16,6 +16,17 @@ The layout follows Google Gemini's chat interface, with a soft, clean finish. Co
 +----------------+-------------------------------------------+
 ```
 
+## Phone Layout
+
+For screens up to 640px wide. A phone turned sideways is usually wider, so it gets the desktop layout.
+
+- Rookie opens on a new chat, also when the phone reloads a tab. Earlier chats stay in the sidebar.
+- The sidebar is hidden. A three-line button at the top left opens it over the whole screen.
+- The sidebar closes with its X button, or by choosing a chat, "New chat" or "Settings".
+- The input bar has two rows: the text across the full width, then the search button on the left and Send on the right.
+- Enter adds a new line; the Send button sends.
+- The text box is not selected automatically, so the keyboard stays closed until tapped.
+
 ## Sidebar
 
 - Left side, full height.
@@ -28,7 +39,8 @@ The layout follows Google Gemini's chat interface, with a soft, clean finish. Co
 
 - A new chat shows the logo mark above the greeting.
 - Takes the rest of the page.
-- Messages scroll; the input bar stays in place.
+- Messages scroll behind the input bar, which stays in place.
+- The scroll bar is slim, without arrows, and fades out beside the input bar: from the bar's top to the bottom of the window.
 - The view follows a streaming reply unless the user scrolls up.
 - User messages are aligned right, Rookie's replies left.
 - Replies stream in as they are generated.
@@ -75,7 +87,7 @@ The layout follows Google Gemini's chat interface, with a soft, clean finish. Co
 - Floating, centered near the bottom of the chat window.
 - Grows with multi-line input.
 - Text typed while a reply is generating stays in the box.
-- Enter sends; Shift+Enter adds a new line.
+- Enter sends; Shift+Enter adds a new line (phones differ, see Phone Layout).
 - The Send button (round, arrow icon) becomes a Stop button (square icon) from sending until the reply finishes. Send is faded when the box is empty.
 
 ## Theme

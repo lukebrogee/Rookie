@@ -44,6 +44,7 @@ A report is not approval. Until explicit approval is received, agents must remai
 ## Keeping Context Current
 
 - Record new decisions in `PROJECT.md`.
+- When adding or changing a feature, check that [rookie.md](../src/Rookie.Web/Instructions/rookie.md), Rookie's description of itself, still says what it can and cannot do. Include any change to it in the report.
 - Record UI changes in `docs/UI.md`, and color or font changes in `docs/branding.md`.
 - Record structural changes in `docs/architecture.md`.
 - Add deferred ideas to `TODO.md` and check off finished ones.

@@ -1,8 +1,17 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
 
 <div class="shell">
-    <SessionSidebar />
+    <SessionSidebar Open="_menuOpen" OnClose="CloseMenu" />
     <main class="main">
+        @* Phones only: the sidebar is hidden until this is pressed. *@
+        <button type="button" class="menu" title="Open menu" aria-label="Open menu"
+                aria-expanded="@(_menuOpen ? "true" : "false")" @onclick="OpenMenu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
         <ThemeToggle />
         @Body
     </main>
@@ -13,3 +22,22 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private bool _menuOpen;
+
+    // Also closes the menu for the browser's Back button.
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private void OpenMenu() => _menuOpen = true;
+
+    private void CloseMenu() => _menuOpen = false;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(() =>
+    {
+        _menuOpen = false;
+        StateHasChanged();
+    });
+}

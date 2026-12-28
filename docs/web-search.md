@@ -22,7 +22,7 @@ The button in the input bar is on by default and remembered per chat. Messages s
 
 ## How a Reply Works
 
-1. Rookie sends a system prompt (today's date, home city, when to search), the chat, and the tool.
+1. Rookie sends a system prompt (the date, the time to the last quarter hour, time zone, home city, when to search), the chat, and the tool.
 2. If the model asks for a search, Rookie runs it and sends back up to 5 results, each cut to 1,000 characters.
 3. The model answers, or searches again, up to 3 searches per reply. The last request offers no tool.
 4. The reply shows what was searched for and links to the pages returned (see [security.md](security.md) for the link rule). These are all the results, not only the ones the answer relied on.
@@ -58,6 +58,7 @@ Observed with `qwen3.5:4b` on 2026-12-27:
 - **Reading results** is unreliable. A Bengals answer gave a final score matching two result headlines, but reported season totals as single-game player stats. Check important facts against the sources.
 - **Personal statements:** the model sometimes searches after an introduction. The name filter keeps your last name out of that query; turn search off for other things that must not reach Tavily.
 - **Freshness:** results can be minutes or hours old, so live scores may lag.
+- **The time may be wrong:** Rookie is given the time rounded down to the quarter hour, so it can be up to 14 minutes behind. It also comes from the server's clock. To be revisited ([TODO.md](../TODO.md)).
 
 ## Replacing Tavily
 

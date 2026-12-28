@@ -8,6 +8,15 @@ window.rookie = (() => {
         document.documentElement.dataset.theme = saved;
     }
 
+    // The same width as the phone layout in the stylesheets.
+    const isPhone = () => matchMedia("(max-width: 40rem)").matches;
+
+    // A phone always starts on a new chat, also after it reloads a tab left in the background.
+    // This runs before Blazor reads the address.
+    if (isPhone()) {
+        history.replaceState(null, "", document.baseURI);
+    }
+
     function resize(textarea) {
         textarea.style.height = "auto";
         textarea.style.height = `${textarea.scrollHeight}px`;
@@ -28,16 +37,20 @@ window.rookie = (() => {
             return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
         },
 
-        // Enter sends; Shift+Enter adds a line.
+        // Enter sends; Shift+Enter adds a line. Phone keyboards have no Shift+Enter,
+        // so there Enter adds a line and the Send button sends.
         initInput(textarea, component) {
             textarea.addEventListener("input", () => resize(textarea));
             textarea.addEventListener("keydown", event => {
-                if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !isPhone()) {
                     event.preventDefault();
                     component.invokeMethodAsync("SubmitAsync");
                 }
             });
-            textarea.focus();
+            // On a phone, selecting the box would open the keyboard over half the screen.
+            if (!isPhone()) {
+                textarea.focus();
+            }
         },
 
         // Returns what was typed and empties the box.
@@ -45,7 +58,9 @@ window.rookie = (() => {
             const text = textarea.value;
             textarea.value = "";
             resize(textarea);
-            textarea.focus();
+            if (!isPhone()) {
+                textarea.focus();
+            }
             return text;
         },
 
@@ -57,6 +72,16 @@ window.rookie = (() => {
                     const fromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
                     container.dataset.follow = fromBottom < 60;
                 });
+
+                // The input bar grows with its text. Keep the newest message above it,
+                // and match the height of the scroll bar's fade.
+                const footer = container.querySelector(".footer");
+                new ResizeObserver(() => {
+                    container.parentElement.style.setProperty("--input-height", `${footer.offsetHeight}px`);
+                    if (container.dataset.follow !== "false") {
+                        container.scrollTop = container.scrollHeight;
+                    }
+                }).observe(footer);
             }
 
             if (force || container.dataset.follow !== "false") {

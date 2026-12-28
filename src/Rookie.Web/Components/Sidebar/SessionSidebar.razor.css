@@ -8,6 +8,9 @@
 }
 
 .brand {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: space-between;
     height: 3.75rem;
     padding: 0 0.75rem 1.5rem;
 }
@@ -109,9 +112,44 @@ li ::deep .session.active .date {
     color: var(--text);
 }
 
+.close {
+    display: none;
+    place-items: center;
+    align-self: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.close svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+/* Phone layout: hidden until opened, then the whole screen. */
 @media (max-width: 40rem) {
     .sidebar {
-        width: 11rem;
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: none;
+        width: 100%;
+    }
+
+    .sidebar.open {
+        display: flex;
+    }
+
+    .close {
+        display: grid;
     }
 }
 

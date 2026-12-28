@@ -1,9 +1,16 @@
-<nav class="sidebar">
+<nav class="sidebar @(Open ? "open" : null)">
     <div class="brand">
         <Logo ShowName="true" />
+
+        <button type="button" class="close" title="Close menu" aria-label="Close menu" @onclick="OnClose">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+        </button>
     </div>
 
-    <a class="new-chat" href="">
+    @* Choosing anything closes the menu, including the page already shown. *@
+    <a class="new-chat" href="" @onclick="OnClose">
         <span class="circle">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
@@ -16,7 +23,7 @@
     {
         <div class="heading">Recent</div>
     }
-    <ul>
+    <ul @onclick="OnClose">
         @foreach (var session in _sessions)
         {
             <li @key="session.Id">
@@ -28,12 +35,14 @@
         }
     </ul>
 
-    <NavLink class="settings-link" href="settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-            <circle cx="16" cy="7" r="2" />
-            <circle cx="8" cy="17" r="2" />
-        </svg>
-        Settings
-    </NavLink>
+    <div @onclick="OnClose">
+        <NavLink class="settings-link" href="settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                <circle cx="16" cy="7" r="2" />
+                <circle cx="8" cy="17" r="2" />
+            </svg>
+            Settings
+        </NavLink>
+    </div>
 </nav>

@@ -9,6 +9,11 @@ public partial class SessionSidebar : ComponentBase, IDisposable
     private readonly Dictionary<Guid, string> _dates = [];
     private List<Item> _sessions = [];
 
+    /// <summary>Whether the menu is open. Only matters on phones.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
     [Inject] private ConversationService Conversations { get; set; } = default!;
 
     [Inject] private IJSRuntime JS { get; set; } = default!;

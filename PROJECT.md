@@ -126,4 +126,5 @@ No conversion step is needed. The Dockerfile compiles Rookie inside a Linux .NET
 | 2026-12-27 | Remote access through Tailscale | No open ports |
 | 2026-12-27 | Memories saved automatically, from the user's messages only, in memory for now | User preference |
 | 2026-12-27 | Facts from search-off messages stay private | Same rule as private messages |
+| 2026-12-27 | Rookie's self-description is in `src/Rookie.Web/Instructions/rookie.md` | Editable without code; restart to apply. Keep it up to date with new features |
 | 2026-12-27 | The user's last name is removed from search queries in code; the first name is not | Prompt wording alone did not stop it, and first names are common words in other searches |

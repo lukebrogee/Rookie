@@ -191,7 +191,12 @@ public sealed class ConversationService(
         var maxSearches = searchOptions.Value.MaxSearchesPerReply;
         var messages = new List<OllamaMessage>
         {
-            new("system", SystemPrompt.Build(assistant.Value, time.GetUtcNow(), canSearch, await memory.RecallAsync(canSearch))),
+            new("system", SystemPrompt.Build(
+                assistant.Value,
+                time.GetUtcNow(),
+                canSearch,
+                await memory.RecallAsync(canSearch),
+                searchTurnedOff: search.IsConfigured && reply().IsPrivate)),
         };
         messages.AddRange(History(session, canSearch));
 

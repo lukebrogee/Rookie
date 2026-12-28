@@ -15,6 +15,9 @@ public partial class MessageList : ComponentBase
 
     [Parameter] public IReadOnlyList<Memory> Memories { get; set; } = [];
 
+    /// <summary>Stays at the bottom while the messages scroll behind it.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

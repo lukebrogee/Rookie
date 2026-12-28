@@ -1,20 +1,24 @@
-<div class="messages" @ref="_container">
-    <div class="column">
-        @if (Session is null)
-        {
-            <div class="greeting">
-                <div class="mark"><Logo /></div>
-                <h1>Hi, I'm Rookie.</h1>
-                <p>How can I help?</p>
-            </div>
-        }
-        else
-        {
-            @foreach (var (message, allowedLinks) in SearchedLinks.ForEachMessage(Session.Messages))
+<div class="chat">
+    <div class="messages" @ref="_container">
+        <div class="column">
+            @if (Session is null)
             {
-                <MessageBubble @key="message.Id" Message="message" AllowedLinks="allowedLinks"
-                               Saved="Memories.Where(m => m.SourceMessageId == message.Id).ToList()" />
+                <div class="greeting">
+                    <div class="mark"><Logo /></div>
+                    <h1>Hi, I'm Rookie.</h1>
+                    <p>How can I help?</p>
+                </div>
             }
-        }
+            else
+            {
+                @foreach (var (message, allowedLinks) in SearchedLinks.ForEachMessage(Session.Messages))
+                {
+                    <MessageBubble @key="message.Id" Message="message" AllowedLinks="allowedLinks"
+                                   Saved="Memories.Where(m => m.SourceMessageId == message.Id).ToList()" />
+                }
+            }
+        </div>
+
+        <div class="footer">@Footer</div>
     </div>
 </div>

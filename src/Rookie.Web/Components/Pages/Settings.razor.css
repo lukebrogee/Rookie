@@ -4,6 +4,13 @@
     margin: 0 auto;
     padding: 3.5rem 1.25rem;
     overflow-y: auto;
+    /* Still scrolls, without a bar down the middle of the page. */
+    scrollbar-width: none;
+}
+
+/* Safari before 18.2 does not know scrollbar-width. */
+.settings::-webkit-scrollbar {
+    display: none;
 }
 
 section {

@@ -37,6 +37,10 @@ builder.Services.AddSingleton<IOllamaClient>(services =>
 builder.Services.Configure<WebSearchOptions>(builder.Configuration.GetSection(WebSearchOptions.SectionName));
 builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.SectionName));
 
+// Read at startup, so a missing file stops the app instead of leaving Rookie without a description.
+var instructions = File.ReadAllText(Path.Combine(builder.Environment.ContentRootPath, "Instructions", "rookie.md"));
+builder.Services.PostConfigure<AssistantOptions>(options => options.Instructions = instructions.Trim());
+
 builder.Services.AddSingleton<IWebSearchClient>(services =>
 {
     var options = services.GetRequiredService<IOptions<WebSearchOptions>>();

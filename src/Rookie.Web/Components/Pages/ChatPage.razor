@@ -3,11 +3,13 @@
 
 <PageTitle>@(_session is null ? "Rookie" : $"{_session.Title} - Rookie")</PageTitle>
 
-<MessageList Session="_session" Memories="_memories" />
-
-<ChatInput IsGenerating="_isGenerating"
-           ShowSearchToggle="Conversations.IsSearchAvailable"
-           SearchOn="SearchOn"
-           OnToggleSearch="ToggleSearch"
-           OnSend="SendAsync"
-           OnStop="Stop" />
+<MessageList Session="_session" Memories="_memories">
+    <Footer>
+        <ChatInput IsGenerating="_isGenerating"
+                   ShowSearchToggle="Conversations.IsSearchAvailable"
+                   SearchOn="SearchOn"
+                   OnToggleSearch="ToggleSearch"
+                   OnSend="SendAsync"
+                   OnStop="Stop" />
+    </Footer>
+</MessageList>

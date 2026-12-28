@@ -1,9 +1,78 @@
-.messages {
+.chat {
+    position: relative;
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* Fades the scroll bar out beside the input bar. chat.js measures the input bar. */
+.chat::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: 10px;
+    height: var(--input-height, 6rem);
+    background: linear-gradient(transparent, var(--bg) 90%);
+    pointer-events: none;
+}
+
+.messages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     overflow-y: auto;
 }
 
+/* A slim scroll bar without arrows. */
+.messages::-webkit-scrollbar {
+    width: 10px;
+}
+
+.messages::-webkit-scrollbar-button {
+    display: none;
+}
+
+.messages::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 55%, transparent);
+    background-clip: padding-box;
+}
+
+/* Firefox. Chrome and Edge would ignore the rules above if they saw these. */
+@supports not selector(::-webkit-scrollbar) {
+    .messages {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent;
+    }
+}
+
+.footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex-shrink: 0;
+    background: var(--bg);
+}
+
+/* Messages soften as they pass under the input bar. */
+.footer::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 1rem;
+    background: linear-gradient(transparent, var(--bg));
+    pointer-events: none;
+}
+
 .column {
+    flex: 1 0 auto;
+    width: 100%;
     max-width: 48rem;
     margin: 0 auto;
     padding: 3.5rem 1.25rem 1.5rem;

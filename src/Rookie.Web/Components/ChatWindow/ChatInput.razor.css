@@ -103,3 +103,26 @@ svg {
     stroke-width: 1.8;
     stroke-linecap: round;
 }
+
+/* Phone layout: the text gets the full width, with the buttons under it. */
+@media (max-width: 40rem) {
+    .input-area {
+        padding: 0 0.75rem 0.75rem;
+    }
+
+    .input-bar {
+        flex-wrap: wrap;
+        padding: 0.5rem 0.75rem 0.75rem;
+        border-radius: 1.5rem;
+    }
+
+    textarea {
+        flex-basis: 100%;
+        padding: 0.5rem 0.25rem;
+    }
+
+    .send,
+    .stop {
+        margin-left: auto;
+    }
+}

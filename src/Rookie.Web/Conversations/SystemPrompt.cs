@@ -9,14 +9,18 @@ public static class SystemPrompt
         AssistantOptions options,
         DateTimeOffset now,
         bool canSearch,
-        IReadOnlyList<string>? memories = null)
+        IReadOnlyList<string>? memories = null,
+        bool searchTurnedOff = false)
     {
         var zone = TimeZoneInfo.TryFindSystemTimeZoneById(options.TimeZone, out var found) ? found : TimeZoneInfo.Utc;
 
-        // The date but not the time: a prompt that changes every minute makes Ollama reread the whole chat.
-        var today = TimeZoneInfo.ConvertTime(now, zone).ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture);
+        // When the prompt changes, Ollama rereads the whole chat, so the time moves only every 15 minutes.
+        var local = TimeZoneInfo.ConvertTime(now, zone);
+        var today = local.ToString("dddd, MMMM d, yyyy", CultureInfo.InvariantCulture);
+        var time = local.AddMinutes(-(local.Minute % 15)).ToString("h:mm tt", CultureInfo.InvariantCulture);
+        var zoneName = zone.IsDaylightSavingTime(local) ? zone.DaylightName : zone.StandardName;
 
-        var prompt = $"You are Rookie, a helpful assistant. Today's date is {today}.";
+        var prompt = $"{options.Instructions}\nToday's date is {today}, and the time is about {time} {zoneName}.";
 
         if (!string.IsNullOrWhiteSpace(options.HomeCity))
         {
@@ -42,6 +46,9 @@ public static class SystemPrompt
               "For everything else, such as math, writing, code or the user telling you about themselves, " +
               "answer directly without searching. " +
               "When you use search results, say so if they do not clearly answer the question or may be out of date."
-            : " You cannot access the internet, so say so if asked for current information.");
+            : searchTurnedOff
+                ? " Search is off for this message, so you cannot access the internet. " +
+                  "If asked for current information, say so and suggest turning search on."
+                : " You cannot access the internet, so say so if asked for current information.");
     }
 }
