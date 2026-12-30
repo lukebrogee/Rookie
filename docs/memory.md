@@ -27,7 +27,7 @@ In Settings: view, add, forget one, forget all, or turn memory off. Forgetting a
 
 - At most 50 facts of up to 200 characters. When the list is full, new ones are not saved.
 - Only exact repeats are detected. A reworded or changed fact is added beside the old one; delete the old one in Settings.
-- **Memories are lost when Rookie restarts.** This must change before the move to the server.
+- Memories and the on/off switch are saved in the database ([database.md](database.md)). If it cannot be read, Rookie replies without memories and does not search.
 - Each message costs one extra model request after the reply.
 
 ## Changing the Wording

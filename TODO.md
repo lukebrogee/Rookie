@@ -20,11 +20,13 @@
 - [ ] Find a better way to give Rookie the time: it can be up to 14 minutes behind, and the exact time would make Ollama reread the chat every minute
 - [x] Search on/off, restricted links, model update button
 - [ ] Tailscale on the server
-- [ ] Save the private flag and search choice in the database
+- [x] Save the private flag and search choice in the database
 - [x] Memory across chats
-- [ ] **Before moving to the server:** save memories to disk or the database (they are lost on restart)
+- [x] Save memories in the database
 - [ ] Summaries of past chats in memory
-- [ ] Local database for sessions and context
+- [x] Database for chats ([docs/database.md](docs/database.md))
+- [ ] Archive button for chats (the store already supports it)
+- [ ] Limit PostgreSQL to the server once development over Wi-Fi is done
 - [ ] `+` button for file uploads
 - [ ] Three-dot menu on each session: pin, rename, delete
 - [x] Rookie logo

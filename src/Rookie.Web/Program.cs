@@ -2,6 +2,8 @@ using Microsoft.Extensions.Options;
 using Rookie.Web.Components;
 using Rookie.Web.Configuration;
 using Rookie.Web.Conversations;
+using Npgsql;
+using Rookie.Web.Database;
 using Rookie.Web.Formatting;
 using Rookie.Web.Memories;
 using Rookie.Web.ModelUpdates;
@@ -53,9 +55,18 @@ builder.Services.AddSingleton<IWebSearchClient>(services =>
 });
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<ISessionStore, InMemorySessionStore>();
+// Chats are kept in PostgreSQL, so Rookie does not start without a connection string.
+var connectionString = builder.Configuration["Database:ConnectionString"];
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Database__ConnectionString is not set. See docs/database.md.");
+}
+
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+builder.Services.AddSingleton<ISessionStore, PostgresSessionStore>();
+
 builder.Services.AddSingleton<TitleGenerator>();
-builder.Services.AddSingleton<IMemoryStore, InMemoryMemoryStore>();
+builder.Services.AddSingleton<IMemoryStore, PostgresMemoryStore>();
 builder.Services.AddSingleton<MemoryExtractor>();
 builder.Services.AddSingleton<MemoryService>();
 builder.Services.AddSingleton<ConversationService>();
@@ -67,6 +78,17 @@ var app = builder.Build();
 app.Logger.LogInformation(
     "Web search is {State}",
     app.Services.GetRequiredService<IWebSearchClient>().IsConfigured ? "on" : "off: no WebSearch__ApiKey was found");
+
+// Tried once now, so a wrong connection string shows in the log straight away.
+try
+{
+    await app.Services.GetRequiredService<ISessionStore>().ListAsync();
+    app.Logger.LogInformation("Chats are saved in PostgreSQL");
+}
+catch (SessionStoreException ex)
+{
+    app.Logger.LogError("The database cannot be used: {Reason}", ex.InnerException?.Message);
+}
 
 // Says only whether a last name is set, so the name stays out of the log.
 var userName = app.Services.GetRequiredService<IOptions<AssistantOptions>>().Value.UserName;

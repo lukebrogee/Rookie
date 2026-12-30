@@ -11,6 +11,8 @@ services:
       WebSearch__ApiKey: "${WebSearch__ApiKey:-}"
       # Your full name, removed from search queries. Also taken from the OS.
       Assistant__UserName: "${Assistant__UserName:-}"
+      # The PostgreSQL connection, also taken from the OS. Rookie does not start without it.
+      Database__ConnectionString: "${Database__ConnectionString:-}"
       ASPNETCORE_HTTP_PORTS: "5000"
       Ollama__BaseUrl: "http://localhost:11434"
       Ollama__Model: "qwen3.5:4b"

@@ -16,11 +16,11 @@ public sealed partial class MemoryService(IMemoryStore store, MemoryExtractor ex
     public event Action? Changed;
 
     /// <summary>When off, nothing is learned and nothing remembered is sent to the model.</summary>
-    public bool Enabled { get; private set; } = true;
+    public Task<bool> IsEnabledAsync() => store.IsEnabledAsync();
 
-    public void SetEnabled(bool enabled)
+    public async Task SetEnabledAsync(bool enabled)
     {
-        Enabled = enabled;
+        await store.SetEnabledAsync(enabled);
         Changed?.Invoke();
     }
 
@@ -28,7 +28,7 @@ public sealed partial class MemoryService(IMemoryStore store, MemoryExtractor ex
 
     /// <summary>The facts to give the model. Private ones are left out while it can search.</summary>
     public async Task<IReadOnlyList<string>> RecallAsync(bool canSearch) =>
-        Enabled
+        await IsEnabledAsync()
             ? (await store.ListAsync()).Where(m => !(canSearch && m.IsPrivate)).Select(m => m.Text).ToList()
             : [];
 
@@ -50,7 +50,7 @@ public sealed partial class MemoryService(IMemoryStore store, MemoryExtractor ex
     /// <summary>Saves what a user's message says about them. Only pass text the user wrote.</summary>
     public async Task LearnAsync(string userMessage, bool isPrivate, Guid replyId, CancellationToken cancellationToken)
     {
-        if (!Enabled)
+        if (!await IsEnabledAsync())
         {
             return;
         }
@@ -92,7 +92,7 @@ public sealed partial class MemoryService(IMemoryStore store, MemoryExtractor ex
             }
             else
             {
-                await store.SaveAsync(new Memory(Guid.NewGuid(), text, isPrivate, time.GetUtcNow(), sourceMessageId));
+                await store.SaveAsync(new Memory(Guid.CreateVersion7(), text, isPrivate, time.GetUtcNow(), sourceMessageId));
             }
         }
         finally

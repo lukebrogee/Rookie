@@ -1,4 +1,4 @@
-# Security
+<!--  --># Security
 
 Rookie has no login. Its safety depends on who can reach it: this home network and the owner's Tailscale devices.
 
@@ -26,7 +26,8 @@ Limits to keep in mind:
 
 - Do not forward any port on the router. Reach Rookie from outside through **Tailscale**, and do not enable Tailscale Funnel.
 - Publish Ollama to the server only: `-p 127.0.0.1:11434:11434` (or `"127.0.0.1:11434:11434"` under `ports:`). Ports published by Docker can bypass `ufw`.
-- A future database gets the same treatment.
+- PostgreSQL is open to the home Wi-Fi during development. To limit it to the server, set `listen_addresses = 'localhost'` in `postgresql.conf` and use `Host=localhost`. Never forward its port.
+- Chats and memories, private ones included, are stored unencrypted in the database. "Private" only means they are kept out of searches.
 - Rookie listens on port 5000 on every interface, so anyone on the home Wi-Fi can use it.
 
 ### API Key
@@ -38,7 +39,7 @@ Set `WebSearch__ApiKey` as an OS environment variable for the user who runs `doc
 - Docker saves the value with the container, so anyone with Docker access can read it with `docker inspect`.
 - Running `docker compose up` from a shell without the variable turns search off.
 
-Set `Assistant__UserName` to your full name the same way.
+Set `Assistant__UserName` to your full name the same way, and `Database__ConnectionString` as shown in [database.md](database.md).
 
 ### Updates
 
@@ -48,4 +49,4 @@ Set `Assistant__UserName` to your full name the same way.
 
 ### Backups
 
-A second drive covers disk failure only. Keep an occasional copy elsewhere once chats are stored in a database.
+A second drive covers disk failure only. Keep an occasional copy elsewhere of the database, for example with `pg_dump`.

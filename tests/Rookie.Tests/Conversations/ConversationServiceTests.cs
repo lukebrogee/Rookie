@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Rookie.Tests.Memories;
 using Rookie.Web.Conversations;
 using Rookie.Web.Memories;
 using Rookie.Web.Ollama;
@@ -13,7 +14,8 @@ public class ConversationServiceTests
 {
     private readonly FakeOllamaClient _ollama = new();
     private readonly FakeWebSearchClient _search = new();
-    private readonly InMemorySessionStore _store = new();
+    private readonly FailingSessionStore _store = new();
+    private readonly InMemoryMemoryStore _memoryStore = new();
     private readonly MemoryService _memory;
     private readonly ConversationService _service;
     private readonly AssistantOptions _assistant = new();
@@ -22,7 +24,7 @@ public class ConversationServiceTests
     {
         var titles = new TitleGenerator(_ollama, NullLogger<TitleGenerator>.Instance);
         _memory = new MemoryService(
-            new InMemoryMemoryStore(),
+            _memoryStore,
             new MemoryExtractor(_ollama, NullLogger<MemoryExtractor>.Instance),
             TimeProvider.System);
         _service = new ConversationService(
@@ -291,7 +293,7 @@ public class ConversationServiceTests
     public async Task MemoryOff_LearnsAndRecallsNothing()
     {
         await _memory.AddAsync("Likes chess.", isPrivate: false);
-        _memory.SetEnabled(false);
+        await _memory.SetEnabledAsync(false);
 
         await SendAndWaitAsync(null, "Hello");
 
@@ -350,6 +352,86 @@ public class ConversationServiceTests
 
         await SendAndWaitAsync(null, "Who am I?");
 
+        Assert.Empty(_search.Queries);
+    }
+
+    [Fact]
+    public async Task Reply_IsSavedOnce_WhenItEnds()
+    {
+        _ollama.Reply = _ => FakeOllamaClient.Chunks(new("", "One "), new("", "two "), new("", "three"));
+
+        var session = await SendAndWaitAsync(null, "Count");
+
+        Assert.Equal(1, _store.Updates);
+        Assert.Equal("One two three", session.Messages[1].Content);
+    }
+
+    [Fact]
+    public async Task TokenCounts_GoOnTheReplyOnly_AddedAcrossASearch()
+    {
+        _search.IsConfigured = true;
+        var round = 0;
+        _ollama.Reply = _ => round++ == 0
+            ? FakeOllamaClient.Chunks(SearchRequest("news"), new OllamaChunk("", "") { Model = "m", InputTokens = 100, OutputTokens = 5 })
+            : FakeOllamaClient.Chunks(new("", "Done."), new OllamaChunk("", "") { Model = "m", InputTokens = 300, OutputTokens = 7 });
+
+        var session = await SendAndWaitAsync(null, "Hi");
+
+        var (asked, reply) = (session.Messages[0], session.Messages[1]);
+        Assert.Equal((null, null, null), (asked.InputTokens, asked.OutputTokens, asked.Model));
+        Assert.Equal((400, 12, "m"), (reply.InputTokens, reply.OutputTokens, reply.Model));
+        Assert.True(asked.CreatedAt < reply.CreatedAt);
+    }
+
+    [Fact]
+    public async Task MessageThatCannotBeSaved_IsNotSent_AndTheChatStaysUsable()
+    {
+        var first = await SendAndWaitAsync(null, "One");
+        _store.FailNewMessages = true;
+
+        await Assert.ThrowsAsync<SessionStoreException>(() => _service.SendAsync(first.Id, "Two"));
+
+        Assert.False(_service.IsGenerating(first.Id));
+        _store.FailNewMessages = false;
+        Assert.Equal(4, (await SendAndWaitAsync(first.Id, "Two")).Messages.Count);
+    }
+
+    [Fact]
+    public async Task ReplyThatCannotBeSaved_IsStillShown()
+    {
+        _store.FailUpdates = true;
+
+        var result = await _service.SendAsync(null, "Hi");
+        await result!.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+        var session = await _service.GetSessionAsync(result.SessionId);
+
+        Assert.Equal("Hello", session!.Messages[1].Content);
+        Assert.True(session.Messages[1].SaveFailed);
+    }
+
+    [Fact]
+    public async Task StoredChat_KeepsTheSearchChoiceOfItsLastMessage()
+    {
+        var id = Guid.NewGuid();
+        await _store.CreateAsync(new ChatSession(id, "Old", DateTimeOffset.UnixEpoch)
+        {
+            Messages = [new ChatMessage(Guid.NewGuid(), ChatRole.User, "Secret") { IsPrivate = true }],
+        });
+
+        await _service.GetSessionAsync(id);
+
+        Assert.False(_service.IsSearchOn(id));
+    }
+
+    [Fact]
+    public async Task UnreadableMemories_StillGiveAReply_ButNoSearch()
+    {
+        _memoryStore.Unreachable = true;
+        SearchFor("news");
+
+        var session = await SendAndWaitAsync(null, "Hi");
+
+        Assert.Equal("Done.", session.Messages[1].Content);
         Assert.Empty(_search.Queries);
     }
 

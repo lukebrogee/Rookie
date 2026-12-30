@@ -3,7 +3,7 @@
 
 <PageTitle>@(_session is null ? "Rookie" : $"{_session.Title} - Rookie")</PageTitle>
 
-<MessageList Session="_session" Memories="_memories">
+<MessageList Session="_session" Memories="_memories" LoadFailed="_loadFailed">
     <Footer>
         <ChatInput IsGenerating="_isGenerating"
                    ShowSearchToggle="Conversations.IsSearchAvailable"

@@ -10,6 +10,20 @@ public sealed record ChatMessage(Guid Id, ChatRole Role, string Content)
 
     public string Thinking { get; init; } = "";
 
+    public DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>The model that wrote this reply.</summary>
+    public string? Model { get; init; }
+
+    /// <summary>Tokens Ollama read to write this reply. Null on the user's messages.</summary>
+    public int? InputTokens { get; init; }
+
+    /// <summary>Tokens Ollama wrote for this reply. Null on the user's messages.</summary>
+    public int? OutputTokens { get; init; }
+
+    /// <summary>The finished reply could not be written to the database.</summary>
+    public bool SaveFailed { get; init; }
+
     public MessageStatus Status { get; init; } = MessageStatus.Complete;
 
     /// <summary>Why the reply failed, when <see cref="Status"/> is Failed.</summary>

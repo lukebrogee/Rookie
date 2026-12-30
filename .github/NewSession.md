@@ -13,6 +13,7 @@ Rookie is a self-hosted AI chat web app (.NET 10, Blazor) that talks to Ollama. 
 - [docs/web-search.md](../docs/web-search.md): search setup, behavior and limits
 - [docs/security.md](../docs/security.md): protections and server setup
 - [docs/memory.md](../docs/memory.md): memory across chats
+- [docs/database.md](../docs/database.md): PostgreSQL setup and what is stored
 - [TODO.md](../TODO.md): deferred and upcoming work
 
 ## Required New-Session Workflow

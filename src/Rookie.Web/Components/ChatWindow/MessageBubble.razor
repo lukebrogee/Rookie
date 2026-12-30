@@ -56,6 +56,11 @@ else
             <div class="error" role="alert">@Message.Error</div>
         }
 
+        @if (Message.SaveFailed)
+        {
+            <div class="error" role="alert">This reply couldn't be saved, and will be gone after a restart.</div>
+        }
+
         @if (Saved.Count > 0)
         {
             <details class="memory-saved">

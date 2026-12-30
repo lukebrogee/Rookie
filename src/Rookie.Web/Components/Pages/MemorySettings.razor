@@ -1,20 +1,24 @@
 <section>
     <h2>Memory</h2>
     <p>
-        Facts about you that Rookie uses in every chat. They are lost when Rookie restarts.
-        Private ones are used only while search is off.
+        Facts about you that Rookie uses in every chat. Private ones are used only while search is off.
     </p>
 
+    @if (_unreachable)
+    {
+        <p class="unreachable" role="alert">The database couldn't be reached, so memories can't be shown or changed.</p>
+    }
+
     <label class="row">
-        <input type="checkbox" checked="@Memory.Enabled" @onchange="e => Memory.SetEnabled(e.Value is true)" />
+        <input type="checkbox" checked="@_enabled" @onchange="e => SetEnabledAsync(e.Value is true)" />
         Use and save memories
     </label>
 
-    @if (_memories.Count == 0)
+    @if (_memories.Count == 0 && !_unreachable)
     {
         <p class="empty">Nothing remembered yet.</p>
     }
-    else
+    else if (_memories.Count > 0)
     {
         <ul>
             @foreach (var memory in _memories)
@@ -25,7 +29,7 @@
                     {
                         <PrivateMark />
                     }
-                    <button type="button" class="plain" aria-label="@($"Forget: {memory.Text}")" @onclick="() => Memory.RemoveAsync(memory.Id)">
+                    <button type="button" class="plain" aria-label="@($"Forget: {memory.Text}")" @onclick="() => RemoveAsync(memory.Id)">
                         Forget
                     </button>
                 </li>

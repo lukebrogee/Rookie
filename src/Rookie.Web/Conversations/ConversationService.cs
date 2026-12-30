@@ -28,40 +28,59 @@ public sealed class ConversationService(
     /// <summary>Sessions with a reply in progress.</summary>
     private readonly ConcurrentDictionary<Guid, CancellationTokenSource> _active = new();
 
-    /// <summary>Sessions where the user turned web search off. Search is on for all others.</summary>
+    /// <summary>
+    /// Sessions being replied to, newer than what is stored: the reply is written once, when it ends.
+    /// A reply that could not be saved stays here, so it is still shown.
+    /// </summary>
+    private readonly ConcurrentDictionary<Guid, ChatSession> _live = new();
+
+    /// <summary>Whether web search is turned off, for sessions where that is known. Search is on for all others.</summary>
     private readonly ConcurrentDictionary<Guid, bool> _searchOff = new();
 
     /// <summary>Raised with the session id whenever a session changes. May fire on any thread.</summary>
     public event Action<Guid>? Changed;
 
+    /// <summary>Raised when the list of sessions changes: one is added or gets its title.</summary>
+    public event Action? SessionsChanged;
+
+    /// <summary>The sessions without their messages.</summary>
     public Task<IReadOnlyList<ChatSession>> ListSessionsAsync() => store.ListAsync();
 
-    public Task<ChatSession?> GetSessionAsync(Guid id) => store.GetAsync(id);
+    public async Task<ChatSession?> GetSessionAsync(Guid id)
+    {
+        if (_live.TryGetValue(id, out var live))
+        {
+            return live;
+        }
+
+        var session = await store.GetAsync(id);
+
+        // After a restart, a chat keeps the search choice of its last message.
+        if (session is { Messages.IsEmpty: false })
+        {
+            _searchOff.TryAdd(id, session.Messages[^1].IsPrivate);
+        }
+
+        return session;
+    }
 
     public bool IsGenerating(Guid sessionId) => _active.ContainsKey(sessionId);
 
     /// <summary>False when no search service is set up.</summary>
     public bool IsSearchAvailable => search.IsConfigured;
 
-    public bool IsSearchOn(Guid sessionId) => !_searchOff.ContainsKey(sessionId);
+    public bool IsSearchOn(Guid sessionId) => !(_searchOff.TryGetValue(sessionId, out var off) && off);
 
     public void SetSearchOn(Guid sessionId, bool on)
     {
-        if (on)
-        {
-            _searchOff.TryRemove(sessionId, out _);
-        }
-        else
-        {
-            _searchOff[sessionId] = true;
-        }
-
+        _searchOff[sessionId] = !on;
         Changed?.Invoke(sessionId);
     }
 
     /// <summary>
     /// Adds the message and starts the reply in the background. A null or unknown id starts a new session.
     /// Returns null if the text is blank or the session is already replying.
+    /// Throws <see cref="SessionStoreException"/>, having sent nothing, if the message cannot be saved.
     /// </summary>
     public async Task<SendResult?> SendAsync(Guid? sessionId, string text, bool searchOn = true)
     {
@@ -70,8 +89,8 @@ public sealed class ConversationService(
             return null;
         }
 
-        var existing = sessionId is { } requested ? await store.GetAsync(requested) : null;
-        var id = existing?.Id ?? Guid.NewGuid();
+        var existing = sessionId is { } requested ? await GetSessionAsync(requested) : null;
+        var id = existing?.Id ?? Guid.CreateVersion7();
 
         var cancellation = new CancellationTokenSource();
         if (!_active.TryAdd(id, cancellation))
@@ -80,18 +99,48 @@ public sealed class ConversationService(
             return null;
         }
 
-        // Read again now that this call owns the session, so no earlier reply is lost.
-        var session = await store.GetAsync(id) ?? new ChatSession(id, NewSessionTitle, time.GetUtcNow());
-        var isNew = session.Messages.IsEmpty;
-
-        session = session with
+        ChatSession session;
+        bool isNew;
+        try
         {
-            Messages = session.Messages
-                .Add(new ChatMessage(Guid.NewGuid(), ChatRole.User, text.Trim()) { IsPrivate = !searchOn })
-                .Add(new ChatMessage(Guid.NewGuid(), ChatRole.Assistant, "") { Status = MessageStatus.Waiting, IsPrivate = !searchOn }),
-        };
+            // Read again now that this call owns the session, so no earlier reply is lost.
+            var stored = existing is null ? null : await GetSessionAsync(id);
+            var now = time.GetUtcNow();
+            session = stored ?? new ChatSession(id, NewSessionTitle, now);
+            isNew = session.Messages.IsEmpty;
+
+            ChatMessage[] added =
+            [
+                new(Guid.CreateVersion7(), ChatRole.User, text.Trim()) { IsPrivate = !searchOn, CreatedAt = now },
+                // A moment later, so the reply is always read back after the question.
+                new(Guid.CreateVersion7(), ChatRole.Assistant, "")
+                {
+                    Status = MessageStatus.Waiting,
+                    IsPrivate = !searchOn,
+                    CreatedAt = now + TimeSpan.FromMicroseconds(1),
+                },
+            ];
+            session = session with { Messages = session.Messages.AddRange(added) };
+
+            if (stored is null)
+            {
+                await store.CreateAsync(session);
+            }
+            else
+            {
+                await store.AddMessagesAsync(id, added);
+            }
+        }
+        catch
+        {
+            _active.TryRemove(id, out _);
+            cancellation.Dispose();
+            throw;
+        }
+
+        _live[id] = session;
         SetSearchOn(id, searchOn);
-        await SaveAsync(session);
+        SessionsChanged?.Invoke();
 
         var token = cancellation.Token;
         var completion = Task.Run(async () =>
@@ -101,7 +150,14 @@ public sealed class ConversationService(
             // After the reply, with the chat already free for the next message.
             // Only the user's own words are read, so web pages cannot plant memories.
             var (asked, reply) = (session.Messages[^2], session.Messages[^1]);
-            await memory.LearnAsync(asked.Content, asked.IsPrivate, reply.Id, CancellationToken.None);
+            try
+            {
+                await memory.LearnAsync(asked.Content, asked.IsPrivate, reply.Id, CancellationToken.None);
+            }
+            catch (MemoryStoreException ex)
+            {
+                logger.LogWarning(ex, "Memories could not be saved");
+            }
         });
         return new SendResult(id, completion);
     }
@@ -125,12 +181,13 @@ public sealed class ConversationService(
     {
         var reply = session.Messages[^1];
 
-        // Keeps the reply being written and shows it on screen.
-        async Task UpdateAsync(ChatMessage message)
+        // Keeps the reply being written and shows it on screen. It is saved once, when it ends.
+        Task UpdateAsync(ChatMessage message)
         {
             reply = message;
             session = session with { Messages = session.Messages.SetItem(session.Messages.Count - 1, reply) };
-            await SaveAsync(session);
+            Show(session);
+            return Task.CompletedTask;
         }
 
         try
@@ -139,7 +196,8 @@ public sealed class ConversationService(
             {
                 var title = await titles.GenerateAsync(session.Messages[0].Content, cancellationToken);
                 session = session with { Title = title };
-                await SaveAsync(session);
+                Show(session);
+                await RenameAsync(session.Id, title);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -166,13 +224,41 @@ public sealed class ConversationService(
         }
         finally
         {
+            await UpdateAsync(reply with { IsSearching = false });
+
+            // Saved before the session is released, so the next message reads it.
+            try
+            {
+                await store.UpdateMessageAsync(session.Id, reply);
+                _live.TryRemove(session.Id, out _);
+            }
+            catch (SessionStoreException ex)
+            {
+                logger.LogError(ex, "A finished reply could not be saved");
+                await UpdateAsync(reply with { SaveFailed = true });
+            }
+
             // Release the session before the last notification, so the screen shows it as idle.
             if (_active.TryRemove(session.Id, out var cancellation))
             {
                 cancellation.Dispose();
             }
 
-            await UpdateAsync(reply with { IsSearching = false });
+            Changed?.Invoke(session.Id);
+        }
+    }
+
+    private async Task RenameAsync(Guid sessionId, string title)
+    {
+        try
+        {
+            await store.RenameAsync(sessionId, title);
+            SessionsChanged?.Invoke();
+        }
+        catch (SessionStoreException ex)
+        {
+            // The reply matters more than the title.
+            logger.LogWarning(ex, "A title could not be saved");
         }
     }
 
@@ -195,7 +281,7 @@ public sealed class ConversationService(
                 assistant.Value,
                 time.GetUtcNow(),
                 canSearch,
-                await memory.RecallAsync(canSearch),
+                await RecallAsync(canSearch),
                 searchTurnedOff: search.IsConfigured && reply().IsPrivate)),
         };
         messages.AddRange(History(session, canSearch));
@@ -215,6 +301,18 @@ public sealed class ConversationService(
             await foreach (var chunk in ollama.StreamChatAsync(messages.ToList(), tools, cancellationToken))
             {
                 calls.AddRange(chunk.ToolCalls ?? []);
+
+                // A reply that searches is several answers from the model, so their counts are added up.
+                if (chunk.Model is not null || chunk.InputTokens is not null || chunk.OutputTokens is not null)
+                {
+                    await updateAsync(reply() with
+                    {
+                        Model = chunk.Model ?? reply().Model,
+                        InputTokens = Add(reply().InputTokens, chunk.InputTokens),
+                        OutputTokens = Add(reply().OutputTokens, chunk.OutputTokens),
+                    });
+                }
+
                 if (chunk.Thinking.Length == 0 && chunk.Content.Length == 0)
                 {
                     continue;
@@ -271,9 +369,12 @@ public sealed class ConversationService(
                 else
                 {
                     // The last name never leaves the server, whatever the model wrote.
-                    var (fullNames, lastNames) = await memory.KnownNamesAsync();
-                    var safeQuery = NameFilter.Remove(query, [assistant.Value.UserName, .. fullNames], lastNames);
-                    if (safeQuery.Length == 0)
+                    var safeQuery = await RemoveNamesAsync(query);
+                    if (safeQuery is null)
+                    {
+                        result = "Not searched: searching is unavailable right now. Do not guess current facts.";
+                    }
+                    else if (safeQuery.Length == 0)
                     {
                         result = "Not searched: the query was only the user's last name, which is never searched.";
                     }
@@ -288,6 +389,38 @@ public sealed class ConversationService(
             }
         }
     }
+
+    /// <summary>The facts for the model. A reply goes ahead without them if they cannot be read.</summary>
+    private async Task<IReadOnlyList<string>> RecallAsync(bool canSearch)
+    {
+        try
+        {
+            return await memory.RecallAsync(canSearch);
+        }
+        catch (MemoryStoreException ex)
+        {
+            logger.LogWarning(ex, "Memories could not be read");
+            return [];
+        }
+    }
+
+    /// <summary>Null if the saved names cannot be read, because the query might then hold one.</summary>
+    private async Task<string?> RemoveNamesAsync(string query)
+    {
+        try
+        {
+            var (fullNames, lastNames) = await memory.KnownNamesAsync();
+            return NameFilter.Remove(query, [assistant.Value.UserName, .. fullNames], lastNames);
+        }
+        catch (MemoryStoreException ex)
+        {
+            logger.LogWarning(ex, "Not searched: saved names could not be read");
+            return null;
+        }
+    }
+
+    /// <summary>Null stays null until Ollama has reported a count.</summary>
+    private static int? Add(int? total, int? count) => count is null ? total : (total ?? 0) + count;
 
     /// <summary>Runs one search and records it on the reply. Returns the text to give the model.</summary>
     private async Task<string> SearchAsync(
@@ -335,9 +468,9 @@ public sealed class ConversationService(
             .Where(m => m.Content.Length > 0 && !(canSearch && m.IsPrivate))
             .Select(m => new OllamaMessage(m.Role == ChatRole.User ? "user" : "assistant", m.Content));
 
-    private async Task SaveAsync(ChatSession session)
+    private void Show(ChatSession session)
     {
-        await store.SaveAsync(session);
+        _live[session.Id] = session;
         Changed?.Invoke(session.Id);
     }
 }

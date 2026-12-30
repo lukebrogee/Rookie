@@ -1,4 +1,9 @@
 <div class="input-area">
+    @if (_sendFailed)
+    {
+        <div class="send-error" role="alert">Your message wasn't sent: the database couldn't be reached.</div>
+    }
+
     <div class="input-bar">
         <textarea @ref="_textarea" rows="1" placeholder="Ask Rookie..." aria-label="Message"></textarea>
 

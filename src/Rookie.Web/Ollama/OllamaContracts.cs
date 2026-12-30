@@ -18,7 +18,15 @@ public sealed record OllamaMessage(string Role, string Content)
 }
 
 /// <summary>One piece of a streamed reply.</summary>
-public sealed record OllamaChunk(string Thinking, string Content, IReadOnlyList<OllamaToolCall>? ToolCalls = null);
+/// <remarks>The token counts arrive on the last piece of an answer.</remarks>
+public sealed record OllamaChunk(string Thinking, string Content, IReadOnlyList<OllamaToolCall>? ToolCalls = null)
+{
+    public string? Model { get; init; }
+
+    public int? InputTokens { get; init; }
+
+    public int? OutputTokens { get; init; }
+}
 
 public sealed record OllamaToolCall(OllamaFunctionCall Function);
 
@@ -49,7 +57,13 @@ internal sealed record OllamaRequestOptions(
     [property: JsonPropertyName("num_ctx")] int ContextSize,
     double? Temperature = null);
 
-internal sealed record OllamaChatResponse(OllamaResponseMessage? Message, bool Done, string? Error);
+internal sealed record OllamaChatResponse(
+    OllamaResponseMessage? Message,
+    bool Done,
+    string? Error,
+    string? Model = null,
+    [property: JsonPropertyName("prompt_eval_count")] int? InputTokens = null,
+    [property: JsonPropertyName("eval_count")] int? OutputTokens = null);
 
 internal sealed record OllamaResponseMessage(
     string? Content,

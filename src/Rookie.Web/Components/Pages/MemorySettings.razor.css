@@ -35,6 +35,10 @@ li {
     overflow-wrap: anywhere;
 }
 
+.unreachable {
+    color: var(--error-text);
+}
+
 .empty {
     color: var(--muted);
 }

@@ -23,6 +23,10 @@
     {
         <div class="heading">Recent</div>
     }
+    @if (_loadFailed)
+    {
+        <div class="load-error" role="alert">Chats couldn't be loaded. Check the database.</div>
+    }
     <ul @onclick="OnClose">
         @foreach (var session in _sessions)
         {

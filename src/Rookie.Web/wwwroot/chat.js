@@ -64,6 +64,14 @@ window.rookie = (() => {
             return text;
         },
 
+        // Puts back a message that could not be sent, unless something new was typed meanwhile.
+        restoreInput(textarea, text) {
+            if (!textarea.value) {
+                textarea.value = text;
+                resize(textarea);
+            }
+        },
+
         // Keeps the newest text in view unless the user has scrolled up.
         follow(container, force) {
             if (!container.dataset.watched) {

@@ -1,7 +1,11 @@
 <div class="chat">
     <div class="messages" @ref="_container">
         <div class="column">
-            @if (Session is null)
+            @if (LoadFailed)
+            {
+                <p class="load-error" role="alert">This chat couldn't be loaded. Check the database.</p>
+            }
+            else if (Session is null)
             {
                 <div class="greeting">
                     <div class="mark"><Logo /></div>

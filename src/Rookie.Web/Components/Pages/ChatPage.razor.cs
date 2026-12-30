@@ -16,6 +16,7 @@ public partial class ChatPage : ComponentBase, IDisposable
     private int _redrawPending;
     private bool _disposed;
     private bool _newChatSearchOn = true;
+    private bool _loadFailed;
 
     [Parameter] public Guid? Id { get; set; }
 
@@ -27,6 +28,8 @@ public partial class ChatPage : ComponentBase, IDisposable
     private bool SearchOn => Id is { } id ? Conversations.IsSearchOn(id) : _newChatSearchOn;
 
     [Inject] private MemoryService Memory { get; set; } = default!;
+
+    [Inject] private ILogger<ChatPage> Logger { get; set; } = default!;
 
     protected override void OnInitialized()
     {
@@ -42,10 +45,11 @@ public partial class ChatPage : ComponentBase, IDisposable
             _newChatSearchOn = true;
         }
 
+        await LoadMemoriesAsync();
         await LoadAsync();
 
         // The link points at a chat that no longer exists, for example after a restart.
-        if (Id is not null && _session is null)
+        if (Id is not null && _session is null && !_loadFailed)
         {
             Navigation.NavigateTo("", replace: true);
         }
@@ -99,20 +103,43 @@ public partial class ChatPage : ComponentBase, IDisposable
     private async Task LoadAsync()
     {
         var id = Id;
-        var session = id is { } value ? await Conversations.GetSessionAsync(value) : null;
-        _memories = await Memory.ListAsync();
+        ChatSession? session = null;
+        var failed = false;
+        try
+        {
+            session = id is { } value ? await Conversations.GetSessionAsync(value) : null;
+        }
+        catch (SessionStoreException ex)
+        {
+            Logger.LogWarning(ex, "A chat could not be loaded");
+            failed = true;
+        }
 
         // Ignore the answer if another chat was opened while this one loaded.
         if (id == Id)
         {
             _session = session;
+            _loadFailed = failed;
             _isGenerating = id is { } current && Conversations.IsGenerating(current);
+        }
+    }
+
+    private async Task LoadMemoriesAsync()
+    {
+        try
+        {
+            _memories = await Memory.ListAsync();
+        }
+        catch (MemoryStoreException ex)
+        {
+            // Only the "Memory saved" notes depend on this.
+            Logger.LogWarning(ex, "Memories could not be read");
         }
     }
 
     private void OnMemoryChanged() => _ = InvokeAsync(async () =>
     {
-        await LoadAsync();
+        await LoadMemoriesAsync();
         StateHasChanged();
     });
 

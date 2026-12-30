@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Rookie.Web.Conversations;
+using Rookie.Web.Sessions;
 
 namespace Rookie.Web.Components.Sidebar;
 
@@ -8,6 +9,7 @@ public partial class SessionSidebar : ComponentBase, IDisposable
 {
     private readonly Dictionary<Guid, string> _dates = [];
     private List<Item> _sessions = [];
+    private bool _loadFailed;
 
     /// <summary>Whether the menu is open. Only matters on phones.</summary>
     [Parameter] public bool Open { get; set; }
@@ -18,19 +20,20 @@ public partial class SessionSidebar : ComponentBase, IDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Inject] private ILogger<SessionSidebar> Logger { get; set; } = default!;
+
     protected override async Task OnInitializedAsync()
     {
-        Conversations.Changed += OnChanged;
+        Conversations.SessionsChanged += OnChanged;
         await LoadAsync();
     }
 
-    public void Dispose() => Conversations.Changed -= OnChanged;
+    public void Dispose() => Conversations.SessionsChanged -= OnChanged;
 
-    private void OnChanged(Guid sessionId) => _ = InvokeAsync(async () =>
+    private void OnChanged() => _ = InvokeAsync(async () =>
     {
         try
         {
-            // Replies change sessions many times a second; only redraw when the list itself changes.
             if (await LoadAsync())
             {
                 StateHasChanged();
@@ -44,8 +47,20 @@ public partial class SessionSidebar : ComponentBase, IDisposable
 
     private async Task<bool> LoadAsync()
     {
+        IReadOnlyList<ChatSession> sessions;
+        try
+        {
+            sessions = await Conversations.ListSessionsAsync();
+        }
+        catch (SessionStoreException ex)
+        {
+            Logger.LogWarning(ex, "Chats could not be listed");
+            _loadFailed = true;
+            return true;
+        }
+
         var latest = new List<Item>();
-        foreach (var session in await Conversations.ListSessionsAsync())
+        foreach (var session in sessions)
         {
             // The browser formats the date, because only it knows the user's time zone.
             if (!_dates.TryGetValue(session.Id, out var date))
@@ -57,10 +72,12 @@ public partial class SessionSidebar : ComponentBase, IDisposable
             latest.Add(new Item(session.Id, session.Title, date));
         }
 
-        if (latest.SequenceEqual(_sessions))
+        if (latest.SequenceEqual(_sessions) && !_loadFailed)
         {
             return false;
         }
+
+        _loadFailed = false;
 
         _sessions = latest;
         return true;

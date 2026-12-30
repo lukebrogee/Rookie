@@ -42,9 +42,16 @@ public sealed class OllamaClient(HttpClient http, IOptions<OllamaOptions> option
 
             var toolCalls = part.Message?.ToolCalls;
 
-            if (thinking.Length > 0 || content.Length > 0 || toolCalls is { Count: > 0 })
+            var hasCounts = part.InputTokens is not null || part.OutputTokens is not null;
+
+            if (thinking.Length > 0 || content.Length > 0 || toolCalls is { Count: > 0 } || hasCounts)
             {
-                yield return new OllamaChunk(thinking, content, toolCalls);
+                yield return new OllamaChunk(thinking, content, toolCalls)
+                {
+                    Model = part.Model,
+                    InputTokens = part.InputTokens,
+                    OutputTokens = part.OutputTokens,
+                };
             }
 
             if (part.Done)

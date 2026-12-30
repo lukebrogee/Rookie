@@ -15,6 +15,8 @@ public partial class MessageList : ComponentBase
 
     [Parameter] public IReadOnlyList<Memory> Memories { get; set; } = [];
 
+    [Parameter] public bool LoadFailed { get; set; }
+
     /// <summary>Stays at the bottom while the messages scroll behind it.</summary>
     [Parameter] public RenderFragment? Footer { get; set; }
 

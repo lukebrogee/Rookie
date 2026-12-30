@@ -3,7 +3,7 @@
 Rookie is one ASP.NET Core app (Blazor, Interactive Server) with one test project. The browser shows the page, but all C# runs on the server. The two stay connected over SignalR.
 
 ```
-Browser ──SignalR──> Components ──> Conversations ──> Sessions  (memory)
+Browser ──SignalR──> Components ──> Conversations ──> Sessions  (interface) <── Database ──> PostgreSQL
                                           │
                                           └─────────> Ollama ──HTTP──> model
                      Components ──> Formatting  (Markdown to HTML)
@@ -58,8 +58,19 @@ A component's markup is in `.razor`, its C# in `.razor.cs` and its styles in `.r
 | `ChatSession`, `ChatMessage` | The data. Both are immutable records |
 | `SearchSource` | A page a search returned |
 | `ChatRole`, `MessageStatus` | Who spoke, and where a reply is up to |
-| `ISessionStore` | What any store must do: list, get, save |
-| `InMemorySessionStore` | The current store |
+| `ISessionStore` | What any store must do: list, get, create, rename, archive, add and update messages |
+| `SessionStoreException` | The chats could not be read or written |
+
+### `Database/`: chats in PostgreSQL
+
+| File | Job |
+|---|---|
+| `PostgresSessionStore` | The SQL behind `ISessionStore` |
+| `PostgresMemoryStore` | The SQL behind `IMemoryStore` |
+| `MessageMetadata` | What goes in the `metadata` column |
+| `schema.sql` | The tables and index |
+
+See [database.md](database.md).
 
 ### `Ollama/`: talking to the model
 
@@ -77,7 +88,8 @@ A component's markup is in `.razor`, its C# in `.razor.cs` and its styles in `.r
 |---|---|
 | `MemoryService` | Saves, recalls and forgets facts |
 | `MemoryExtractor` | Asks the model for facts in a message |
-| `IMemoryStore`, `InMemoryMemoryStore` | Where facts are kept |
+| `IMemoryStore` | Where facts and the on/off switch are kept |
+| `MemoryStoreException` | They could not be read or written |
 | `Memory` | One fact |
 
 The screens are `Pages/MemorySettings` and the note in `MessageBubble`. See [memory.md](memory.md).
@@ -116,35 +128,14 @@ See [web-search.md](web-search.md).
 2. `ChatPage.SendAsync` calls `ConversationService.SendAsync`.
 3. The service saves your message and an empty reply marked `Waiting`, then starts a background task and returns.
 4. For a new chat, the task gets a title first and saves it.
-5. It streams the reply. If the model asks for a search, the service runs it and asks the model again. Each piece is saved and raises `ConversationService.Changed`.
-6. `ChatPage` and `SessionSidebar` listen for `Changed` and redraw. `ChatPage` groups redraws to about one every 60 ms.
-7. The reply ends as `Complete`, `Stopped` or `Failed`.
+5. It streams the reply. If the model asks for a search, the service runs it and asks the model again. Each piece updates the copy held in memory and raises `Changed`.
+6. `ChatPage` redraws on `Changed`, about once every 60 ms. `SessionSidebar` redraws on `SessionsChanged`, when a chat is added or titled.
+7. The reply ends as `Complete`, `Stopped` or `Failed`, and is saved.
 
 ## Design Choices
 
 - **Replies run apart from the page.** `ConversationService` is shared by the whole app, so switching chats or refreshing does not cancel a reply. Only Stop does.
 - **One reply per session at a time.** Different sessions can generate together; Ollama may queue them.
 - **Immutable data.** The page can read a session while the background task writes the next version.
-- **Interfaces at the edges.** `ISessionStore` and `IOllamaClient` let tests use fakes, and let a database replace the memory store.
+- **Interfaces at the edges.** `ISessionStore` and `IOllamaClient` let tests use fakes, and let tests stand in for the database.
 - **Markdown is restricted.** Raw HTML is shown as text, only `http`, `https` and `mailto` links work, and images become links.
-
-## Adding a Database Later
-
-Implement `IMemoryStore` too. Store each message's `IsPrivate` flag and each chat's search on/off choice (now held in `ConversationService`). Losing either would expose private messages to searches.
-
-Write a class that implements `ISessionStore` and register it in `Program.cs` instead of `InMemorySessionStore`. One thing to change first: the service saves after every streamed piece. That costs nothing in memory, but a database version should write less often.
-
-## Tests
-
-`tests/Rookie.Tests/` mirrors the folders above. The send flow is tested with a fake Ollama client, so no model is needed. The components have no automated tests.
-
-## Debugging
-
-| Problem | Start in | Good breakpoint |
-|---|---|---|
-| Something looks wrong | `Components/` | The component's `.razor` or `.razor.css` |
-| Send, Stop or titles misbehave | `Conversations/` | `ConversationService.GenerateAsync` |
-| A chat is missing or out of order | `Sessions/` | `InMemorySessionStore.SaveAsync` |
-| No reply, or an Ollama error | `Ollama/` | `OllamaClient.PostAsync` |
-| Search does not happen or fails | `WebSearch/`, `SystemPrompt` | `ConversationService.SearchAsync` |
-| Code blocks or lists render badly | `Formatting/` | `MarkdownRenderer.ToHtml` |

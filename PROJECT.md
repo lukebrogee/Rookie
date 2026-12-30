@@ -24,7 +24,7 @@ Version 1 is built. It was tested on the Windows laptop, both with `dotnet run` 
 - Web search when the model needs current information
 - Memory of facts about the user across chats ([docs/memory.md](docs/memory.md))
 - Light and dark mode
-- Sessions held in memory (lost when Rookie restarts)
+- Chats saved in PostgreSQL ([docs/database.md](docs/database.md))
 
 Deferred work is in [TODO.md](TODO.md). The interface is described in [docs/UI.md](docs/UI.md), and the code layout in [docs/architecture.md](docs/architecture.md).
 
@@ -36,6 +36,7 @@ Deferred work is in [TODO.md](TODO.md). The interface is described in [docs/UI.m
 | UI | Blazor Web App, Interactive Server |
 | Model server | Ollama |
 | Web search | Tavily ([docs/web-search.md](docs/web-search.md)) |
+| Database | PostgreSQL 18, through Npgsql |
 | Deployment | Docker on Ubuntu Linux |
 | Development | Windows 11 laptop |
 
@@ -49,10 +50,10 @@ One user, on the home network and, from outside, through Tailscale. No login. Do
 Browser  <--SignalR-->  Rookie (Blazor Server)  <--HTTP-->  Ollama :11434
                                 |        \----HTTPS-->  Tavily (web search)
                                 |
-                        Session store (in memory)
+                        Session store  --->  PostgreSQL
 ```
 
-- The UI reaches Ollama and session storage only through interfaces, so a database can replace the in-memory store without changing the UI.
+- The UI reaches Ollama and session storage only through interfaces, so the screens do not depend on where chats are kept.
 - The model remembers nothing between requests. Rookie sends the session's message history with every request.
 
 ## Ollama
@@ -104,7 +105,9 @@ No conversion step is needed. The Dockerfile compiles Rookie inside a Linux .NET
 | 2026-12-27 | .NET 10 | .NET 8 and 9 are out of support |
 | 2026-12-27 | Web app, not WPF desktop | Runs in Docker on a Linux server |
 | 2026-12-27 | Blazor | C# from front to back |
-| 2026-12-27 | In-memory sessions | Database comes later |
+| 2026-12-29 | The database is required; no in-memory chats (replaces in-memory sessions) | A missing setting should stop the start, not lose chats on the next restart |
+| 2026-12-29 | Memories and the memory switch in PostgreSQL (replaces in memory for now) | They must survive a restart |
+| 2026-12-29 | Chats in PostgreSQL with plain SQL; a reply is written when it ends | Two tables do not need an ORM, and streaming should not write on every piece |
 | 2026-12-27 | Ollama on `localhost` | User preference; revisit later |
 | 2026-12-27 | Model-generated session titles, requested before the reply | User preference |
 | 2026-12-27 | Thinking off for title requests | Keeps the added wait short |

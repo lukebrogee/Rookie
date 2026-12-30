@@ -67,6 +67,12 @@ For screens up to 640px wide. A phone turned sideways is usually wider, so it ge
 - A searched reply has a collapsed "Searched the web" section below it, with the queries and source links.
 - A failed search shows a note saying why.
 
+## Database Errors
+
+- If a message cannot be saved, it stays in the text box, with a line saying it wasn't sent.
+- If chats cannot be read, the sidebar and the chat window say so.
+- A reply that cannot be saved carries a warning.
+
 ## Settings
 
 - A "Settings" link at the bottom of the sidebar.

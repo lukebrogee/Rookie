@@ -5,6 +5,12 @@
     padding: 0 1.25rem 1.5rem;
 }
 
+.send-error {
+    margin: 0 1rem 0.4rem;
+    color: var(--error-text);
+    font-size: 0.85rem;
+}
+
 .input-bar {
     display: flex;
     align-items: flex-end;
